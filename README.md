@@ -27,11 +27,11 @@ No celular, `localhost` é o próprio celular, não o seu computador. Para o app
 4. Reinicie limpando o cache, para o valor novo entrar no bundle: `npx expo start -c`. Leia o QR code com o Expo Go.
 5. Na aba **Ligas**, o cartão "API" mostra a URL usada e diz **Conectado** quando dá certo. Se der erro, a mensagem aparece ali.
 
-O que o backend precisa para isso funcionar:
+O que o backend precisa para isso funcionar. O `main.ts` atual do backend já escuta em todas as interfaces e libera CORS, então hoje só o firewall pode atrapalhar:
 
-- **Escutar em todas as interfaces** (`0.0.0.0`), não só em `localhost`/`127.0.0.1`. No NestJS: `await app.listen(port, '0.0.0.0')`.
+- **Escutar em todas as interfaces** (`0.0.0.0`), não só em `localhost`/`127.0.0.1`. No NestJS, `app.listen(port)` sem host já escuta em todas; só não passe `'localhost'` ou `'127.0.0.1'`.
 - **Firewall** do computador liberando a porta 3000 para a rede local (o Windows costuma perguntar na primeira vez; aceite para redes privadas).
-- **CORS** só importa no navegador (`npm run web`), não no Expo Go. Se o site rodar em `http://localhost:8081`, o backend precisa liberar essa origem (`app.enableCors(...)`).
+- **CORS** só importa no navegador (`npm run web`), não no Expo Go. Se o site rodar em `http://localhost:8081`, o backend precisa liberar essa origem. Hoje ele usa `app.enableCors()`, que libera todas.
 - **HTTP sem TLS:** em desenvolvimento o Expo Go aceita `http://` para IPs da rede local. Um build de produção vai precisar de `https://`.
 
 Se a rede não deixar o celular ver o computador, use um túnel (`npx expo start --tunnel` só cobre o Metro, não a API). Para a API, algo como `ngrok http 3000` e a URL `https://...` dele no `EXPO_PUBLIC_API_URL`.
