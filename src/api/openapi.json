@@ -1,0 +1,440 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/data/status": {
+      "get": {
+        "operationId": "DataController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundStatus"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "summary": "Temporada, rodada atual e horário da trava",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/clubs": {
+      "get": {
+        "operationId": "DataController_clubs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Club"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "summary": "Clubes da Série A",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/players": {
+      "get": {
+        "operationId": "DataController_players",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Player"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "summary": "Jogadores (sem técnicos)",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/rounds/{round}/matches": {
+      "get": {
+        "operationId": "DataController_matches",
+        "parameters": [
+          {
+            "name": "round",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 38,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Match"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "summary": "Partidas da rodada",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/rounds/{round}/stats": {
+      "get": {
+        "operationId": "DataController_stats",
+        "parameters": [
+          {
+            "name": "round",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 38,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerRoundStats"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "summary": "Scouts por jogador na rodada",
+        "tags": [
+          "data"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Fantasy Brasileirão API",
+    "description": "API do fantasy com draft do Brasileirão",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "RoundStatus": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "example": 2026
+          },
+          "currentRound": {
+            "type": "number",
+            "example": 38
+          },
+          "marketOpen": {
+            "type": "boolean",
+            "description": "Mercado aberto para escalação"
+          },
+          "locksAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quando a rodada atual trava (ISO 8601)",
+            "example": "2026-12-03T00:29:00.000Z"
+          },
+          "seasonOver": {
+            "type": "boolean",
+            "description": "Temporada encerrada"
+          }
+        },
+        "required": [
+          "season",
+          "currentRound",
+          "marketOpen",
+          "locksAt",
+          "seasonOver"
+        ]
+      },
+      "Club": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cartola:262"
+          },
+          "name": {
+            "type": "string",
+            "example": "Flamengo"
+          },
+          "abbreviation": {
+            "type": "string",
+            "example": "FLA"
+          },
+          "slug": {
+            "type": "string",
+            "example": "flamengo"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "abbreviation",
+          "slug"
+        ]
+      },
+      "Player": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cartola:39656"
+          },
+          "name": {
+            "type": "string",
+            "example": "Alan Franco"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Alan Steven Franco Palma"
+          },
+          "clubId": {
+            "type": "string",
+            "example": "cartola:282"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "LAT",
+              "ZAG",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROVAVEL",
+              "DUVIDA",
+              "SUSPENSO",
+              "CONTUNDIDO",
+              "NULO",
+              "DESCONHECIDO"
+            ]
+          },
+          "gamesPlayed": {
+            "type": "number",
+            "description": "Partidas disputadas na temporada",
+            "example": 30
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "clubId",
+          "position",
+          "status",
+          "gamesPlayed"
+        ]
+      },
+      "Match": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cartola:346245"
+          },
+          "round": {
+            "type": "number",
+            "example": 38
+          },
+          "homeClubId": {
+            "type": "string",
+            "example": "cartola:262"
+          },
+          "awayClubId": {
+            "type": "string",
+            "example": "cartola:315"
+          },
+          "homeScore": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "awayScore": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "kickoff": {
+            "type": "string",
+            "example": "2026-12-03T00:30:00.000Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "LIVE",
+              "FINISHED",
+              "NOT_VALID"
+            ]
+          },
+          "venue": {
+            "type": "string",
+            "example": "Maracanã"
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "homeClubId",
+          "awayClubId",
+          "homeScore",
+          "awayScore",
+          "kickoff",
+          "status"
+        ]
+      },
+      "PlayerRoundStats": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "example": "cartola:39656"
+          },
+          "clubId": {
+            "type": "string",
+            "example": "cartola:282"
+          },
+          "round": {
+            "type": "number",
+            "example": 38
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "LAT",
+              "ZAG",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "played": {
+            "type": "boolean",
+            "description": "Entrou em campo (pelo menos 1 minuto)"
+          },
+          "scouts": {
+            "type": "object",
+            "description": "Scouts da rodada no formato interno",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "TACKLE": 1,
+              "YELLOW_CARD": 1
+            }
+          },
+          "unmappedScouts": {
+            "type": "object",
+            "description": "Códigos do provedor que ainda não têm equivalente interno (para auditoria)",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {}
+          }
+        },
+        "required": [
+          "playerId",
+          "clubId",
+          "round",
+          "position",
+          "played",
+          "scouts",
+          "unmappedScouts"
+        ]
+      }
+    }
+  }
+}
