@@ -1,33 +1,15 @@
-import createClient, { type Middleware } from 'openapi-fetch';
-
-import { env } from '@/lib/env';
-import { supabase } from '@/lib/supabase';
-
-import type { components, paths } from './schema';
-
-/** Coloca o token do Supabase em toda chamada, quando houver sessão. */
-const authMiddleware: Middleware = {
-  async onRequest({ request }) {
-    if (!supabase) return request;
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (token) request.headers.set('Authorization', `Bearer ${token}`);
-    return request;
-  },
-};
-
 /**
- * Cliente tipado da API. Os tipos vêm de ./schema.d.ts, gerado do Swagger
- * do backend com `npm run api:generate`.
+ * Ponto de entrada da API. As funções e os tipos vêm de ./generated.ts,
+ * gerado do Swagger do backend com `npm run api:generate` (orval + axios).
+ * Todas usam a instância de ./http.ts: baseURL do .env, token do Supabase,
+ * renovação no 401 e erros como ApiError.
  *
- * Exemplo: const { data, error } = await api.GET('/data/clubs');
+ * Exemplo:
+ *   const partidas = await api.dataMatches(38);   // Match[]
+ *
+ * Para um endpoint que ainda não está no Swagger, use `http` direto:
+ *   const { data } = await http.get<Algo>('/rota');
  */
-export const api = createClient<paths>({ baseUrl: env.apiUrl });
-api.use(authMiddleware);
-
-export type Schemas = components['schemas'];
-export type Club = Schemas['Club'];
-export type Player = Schemas['Player'];
-export type Match = Schemas['Match'];
-export type RoundStatus = Schemas['RoundStatus'];
-export type PlayerRoundStats = Schemas['PlayerRoundStats'];
+export * as api from './generated';
+export type { Club, HealthDto, Match, Player, PlayerRoundStats, RoundStatus } from './generated';
+export { ApiError, http, toApiError } from './http';

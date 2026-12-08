@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { api } from '@/api/client';
+import { api, toApiError } from '@/api/client';
 import { Radius, Spacing } from '@/constants/theme';
 import { env } from '@/lib/env';
 
@@ -10,16 +10,21 @@ import { ThemedView } from './themed-view';
 
 type Status = 'checking' | 'ok' | 'offline';
 
-/** Mostra se o app alcança a API (GET /health). Serve de exemplo do cliente tipado. */
+/** Mostra se o app alcança a API (GET /health). Serve de exemplo do cliente da API. */
 export function ApiStatus() {
   const [status, setStatus] = useState<Status>('checking');
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
     let active = true;
     api
-      .GET('/health')
-      .then(({ data }) => active && setStatus(data?.status === 'ok' ? 'ok' : 'offline'))
-      .catch(() => active && setStatus('offline'));
+      .healthCheck()
+      .then((data) => active && setStatus(data.status === 'ok' ? 'ok' : 'offline'))
+      .catch((err: unknown) => {
+        if (!active) return;
+        setStatus('offline');
+        setError(toApiError(err).message);
+      });
     return () => {
       active = false;
     };
@@ -33,6 +38,11 @@ export function ApiStatus() {
       <ThemedText type="code" themeColor="textSecondary">
         {env.apiUrl}
       </ThemedText>
+      {error ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {error}
+        </ThemedText>
+      ) : null}
     </ThemedView>
   );
 }
