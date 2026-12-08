@@ -1,0 +1,7 @@
+node_modules
+dist
+.expo
+src/api/schema.d.ts
+src/api/openapi.json
+package-lock.json
+assets
