@@ -1,0 +1,119 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { LineupPlayerDto } from '@/api/generated';
+import { Fonts, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+import { STATUS_LABELS } from './player-badge';
+
+type FieldSlotProps = {
+  player: Pick<LineupPlayerDto, 'name' | 'clubShortName' | 'status'> | null;
+  position: string;
+  /** Segunda linha (clube, pontos...). */
+  caption?: string;
+  /** Destaque de valor (pontos), no lugar da posição dentro da camisa. */
+  badge?: string;
+  selected?: boolean;
+  /** Pode receber a troca do jogador selecionado. */
+  target?: boolean;
+  /** Não conta (titular substituído, por exemplo). */
+  faded?: boolean;
+  /** Mostra o status atual (dúvida, contundido...). Desligado na pontuação de rodada passada. */
+  showStatus?: boolean;
+  onPress?: () => void;
+};
+
+const SHIRT = '#FFFFFF';
+const SHIRT_EMPTY = 'rgba(255,255,255,0.25)';
+
+/** Um lugar no campo: camisa com a posição (ou os pontos) e o nome embaixo. */
+export function FieldSlot({
+  player,
+  position,
+  caption,
+  badge,
+  selected,
+  target,
+  faded,
+  showStatus = true,
+  onPress,
+}: FieldSlotProps) {
+  const theme = useTheme();
+  const status = player && showStatus ? STATUS_LABELS[player.status] : null;
+  const ring = selected ? theme.accent : target ? '#FFFFFF' : 'transparent';
+
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={player ? `${player.name}, ${position}` : `${position} vazio`}
+      accessibilityState={{ selected }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.slot, (pressed || faded) && styles.dim]}>
+      <View
+        style={[
+          styles.shirt,
+          { backgroundColor: player ? SHIRT : SHIRT_EMPTY, borderColor: ring },
+          target && !selected && styles.dashed,
+        ]}>
+        <Text style={[styles.shirtText, { color: player ? '#0B5A2C' : '#FFFFFF' }]}>
+          {badge ?? position}
+        </Text>
+        {status ? (
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: player?.status === 'doubtful' ? theme.accent : theme.danger },
+            ]}
+          />
+        ) : null}
+      </View>
+      <Text numberOfLines={1} style={styles.name}>
+        {player ? player.name : 'Vazio'}
+      </Text>
+      <Text numberOfLines={1} style={styles.caption}>
+        {status ?? caption ?? (player ? (player.clubShortName ?? '') : 'sem jogador')}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  slot: { alignItems: 'center', flex: 1, minWidth: 0, maxWidth: 84, gap: Spacing.half },
+  dim: { opacity: 0.55 },
+  shirt: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+  },
+  dashed: { borderStyle: 'dashed' },
+  shirtText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '800' },
+  dot: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  name: {
+    fontFamily: Fonts.sans,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    maxWidth: '100%',
+  },
+  caption: {
+    fontFamily: Fonts.sans,
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 11,
+    textAlign: 'center',
+    maxWidth: '100%',
+  },
+});

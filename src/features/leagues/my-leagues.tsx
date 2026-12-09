@@ -18,7 +18,7 @@ const STATUS_LABELS: Record<MyLeagueDto['status'], string> = {
   finished: 'Encerrada',
 };
 
-/** Ligas do usuário (GET /v1/me), com atalho para a sala do draft. */
+/** Ligas do usuário (GET /v1/me), com atalho para a sala do draft e para a página da liga. */
 export function MyLeagues() {
   const theme = useTheme();
   const [leagues, setLeagues] = useState<MyLeagueDto[] | null>(null);
@@ -60,22 +60,47 @@ export function MyLeagues() {
               {l.isCommissioner ? ' · comissário' : ''}
             </ThemedText>
           </View>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push({ pathname: '/liga/[id]/draft', params: { id: l.id } })}
-            style={({ pressed }) => [
-              styles.action,
-              { backgroundColor: theme.primary },
-              pressed && styles.pressed,
-            ]}>
-            <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
-              {l.status === 'drafting'
-                ? 'Entrar no draft'
-                : l.status === 'setup'
-                  ? 'Sala do draft'
-                  : 'Ver draft'}
-            </ThemedText>
-          </Pressable>
+          {l.status === 'setup' || l.status === 'drafting' ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/liga/[id]/draft', params: { id: l.id } })}
+              style={({ pressed }) => [
+                styles.action,
+                { backgroundColor: theme.primary },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+                {l.status === 'drafting' ? 'Entrar no draft' : 'Sala do draft'}
+              </ThemedText>
+            </Pressable>
+          ) : (
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push({ pathname: '/liga/[id]/draft', params: { id: l.id } })}
+                style={({ pressed }) => [
+                  styles.action,
+                  { borderColor: theme.primary, borderWidth: 1 },
+                  pressed && styles.pressed,
+                ]}>
+                <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                  Draft
+                </ThemedText>
+              </Pressable>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push({ pathname: '/liga/[id]', params: { id: l.id } })}
+                style={({ pressed }) => [
+                  styles.action,
+                  { backgroundColor: theme.primary },
+                  pressed && styles.pressed,
+                ]}>
+                <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+                  Abrir liga
+                </ThemedText>
+              </Pressable>
+            </View>
+          )}
         </ThemedView>
       ))}
     </View>
@@ -93,6 +118,7 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
+  actions: { flexDirection: 'row', gap: Spacing.two },
   action: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,

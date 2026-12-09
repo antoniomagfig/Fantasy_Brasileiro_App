@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Fantasy Brasileirão API
  * API do fantasy com draft do Brasileirão
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.3.0
  */
 import { request } from './http';
 import type { BodyType } from './http';
@@ -154,6 +154,11 @@ export const ApiErrorDtoCode = {
   PLAYER_TAKEN: 'PLAYER_TAKEN',
   PLAYER_NOT_AVAILABLE: 'PLAYER_NOT_AVAILABLE',
   FORMATION_IMPOSSIBLE: 'FORMATION_IMPOSSIBLE',
+  INVALID_LINEUP: 'INVALID_LINEUP',
+  LINEUP_VERSION_CONFLICT: 'LINEUP_VERSION_CONFLICT',
+  ROUND_LOCKED: 'ROUND_LOCKED',
+  LEAGUE_NOT_ACTIVE: 'LEAGUE_NOT_ACTIVE',
+  TEAM_FROZEN: 'TEAM_FROZEN',
   INTERNAL: 'INTERNAL',
 } as const;
 
@@ -637,6 +642,341 @@ export interface AutoDraftResultDto {
   autoDraft: boolean;
 }
 
+export type RoundRefDtoStatus = (typeof RoundRefDtoStatus)[keyof typeof RoundRefDtoStatus];
+
+export const RoundRefDtoStatus = {
+  scheduled: 'scheduled',
+  locked: 'locked',
+  live: 'live',
+  closed: 'closed',
+  settled: 'settled',
+} as const;
+
+export interface RoundRefDto {
+  number: number;
+  status: RoundRefDtoStatus;
+  /**
+   * Início do primeiro jogo não adiado: a escalação trava aqui
+   * @nullable
+   */
+  locksAt: string | null;
+}
+
+export type LineupPlayerDtoPosition =
+  (typeof LineupPlayerDtoPosition)[keyof typeof LineupPlayerDtoPosition];
+
+export const LineupPlayerDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export type LineupPlayerDtoStatus =
+  (typeof LineupPlayerDtoStatus)[keyof typeof LineupPlayerDtoStatus];
+
+export const LineupPlayerDtoStatus = {
+  active: 'active',
+  doubtful: 'doubtful',
+  injured: 'injured',
+  suspended: 'suspended',
+  left: 'left',
+} as const;
+
+export interface LineupPlayerDto {
+  playerId: string;
+  name: string;
+  position: LineupPlayerDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+  status: LineupPlayerDtoStatus;
+}
+
+export type LineupDtoFormation = (typeof LineupDtoFormation)[keyof typeof LineupDtoFormation];
+
+export const LineupDtoFormation = {
+  '3-4-3': '3-4-3',
+  '3-5-2': '3-5-2',
+  '4-3-3': '4-3-3',
+  '4-4-2': '4-4-2',
+  '4-5-1': '4-5-1',
+  '5-3-2': '5-3-2',
+  '5-4-1': '5-4-1',
+} as const;
+
+/**
+ * Por que não dá para editar
+ */
+export type LineupDtoLockedReason =
+  (typeof LineupDtoLockedReason)[keyof typeof LineupDtoLockedReason];
+
+export const LineupDtoLockedReason = {
+  ROUND_LOCKED: 'ROUND_LOCKED',
+  LEAGUE_NOT_ACTIVE: 'LEAGUE_NOT_ACTIVE',
+  TEAM_FROZEN: 'TEAM_FROZEN',
+} as const;
+
+export interface LineupDto {
+  teamId: string;
+  leagueId: string;
+  formation: LineupDtoFormation;
+  /** Mande de volta no PUT */
+  lineupVersion: number;
+  /** O dono pode editar agora (rodada aberta, liga em andamento) */
+  editable: boolean;
+  /** Por que não dá para editar */
+  lockedReason?: LineupDtoLockedReason;
+  /**
+   * Rodada para a qual a escalação vale
+   * @nullable
+   */
+  nextRound: RoundRefDto | null;
+  starters: LineupPlayerDto[];
+  bench: LineupPlayerDto[];
+}
+
+export type SaveLineupDtoFormation =
+  (typeof SaveLineupDtoFormation)[keyof typeof SaveLineupDtoFormation];
+
+export const SaveLineupDtoFormation = {
+  '3-4-3': '3-4-3',
+  '3-5-2': '3-5-2',
+  '4-3-3': '4-3-3',
+  '4-4-2': '4-4-2',
+  '4-5-1': '4-5-1',
+  '5-3-2': '5-3-2',
+  '5-4-1': '5-4-1',
+} as const;
+
+export interface SaveLineupDto {
+  formation: SaveLineupDtoFormation;
+  /**
+   * Titulares. Cada posição precisa ter o que a formação pede; só pode faltar quando o elenco não tem jogadores da posição (o buraco pontua 0). O resto do elenco vai para o banco.
+   * @maxItems 11
+   */
+  starters: string[];
+  /** lineupVersion lida no GET. Se outra edição gravou antes, a resposta é 409 LINEUP_VERSION_CONFLICT e o app recarrega. */
+  version: number;
+}
+
+export interface SubDto {
+  /** Titular que não jogou */
+  out: string;
+  /** Reserva que entrou */
+  in: string;
+}
+
+export type RoundPlayerDtoPosition =
+  (typeof RoundPlayerDtoPosition)[keyof typeof RoundPlayerDtoPosition];
+
+export const RoundPlayerDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export type RoundPlayerDtoStatus = (typeof RoundPlayerDtoStatus)[keyof typeof RoundPlayerDtoStatus];
+
+export const RoundPlayerDtoStatus = {
+  active: 'active',
+  doubtful: 'doubtful',
+  injured: 'injured',
+  suspended: 'suspended',
+  left: 'left',
+} as const;
+
+export type RoundPlayerDtoRole = (typeof RoundPlayerDtoRole)[keyof typeof RoundPlayerDtoRole];
+
+export const RoundPlayerDtoRole = {
+  starter: 'starter',
+  bench: 'bench',
+} as const;
+
+export interface RoundPlayerDto {
+  playerId: string;
+  name: string;
+  position: RoundPlayerDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+  status: RoundPlayerDtoStatus;
+  role: RoundPlayerDtoRole;
+  points: number;
+  /** Entrou em campo na rodada */
+  played: boolean;
+  /** Conta no total (titular que jogou ou reserva que entrou) */
+  counts: boolean;
+  /**
+   * Reserva: titular que ele substituiu
+   * @nullable
+   */
+  subbedInFor: string | null;
+}
+
+export type TeamRoundDtoFormation =
+  (typeof TeamRoundDtoFormation)[keyof typeof TeamRoundDtoFormation];
+
+export const TeamRoundDtoFormation = {
+  '3-4-3': '3-4-3',
+  '3-5-2': '3-5-2',
+  '4-3-3': '4-3-3',
+  '4-4-2': '4-4-2',
+  '4-5-1': '4-5-1',
+  '5-3-2': '5-3-2',
+  '5-4-1': '5-4-1',
+} as const;
+
+/**
+ * final depois do fechamento da rodada (com substituições)
+ */
+export type TeamRoundDtoStatus = (typeof TeamRoundDtoStatus)[keyof typeof TeamRoundDtoStatus];
+
+export const TeamRoundDtoStatus = {
+  partial: 'partial',
+  final: 'final',
+} as const;
+
+export interface TeamRoundDto {
+  teamId: string;
+  teamName: string;
+  round: number;
+  formation: TeamRoundDtoFormation;
+  points: number;
+  /** final depois do fechamento da rodada (com substituições) */
+  status: TeamRoundDtoStatus;
+  subs: SubDto[];
+  players: RoundPlayerDto[];
+}
+
+/**
+ * round_locked e round_closed no canal league:{league_id}; scores_updated no canal live:{league_id}.
+ */
+export type CompetitionEventDocDtoEvent =
+  (typeof CompetitionEventDocDtoEvent)[keyof typeof CompetitionEventDocDtoEvent];
+
+export const CompetitionEventDocDtoEvent = {
+  round_locked: 'round_locked',
+  round_closed: 'round_closed',
+  scores_updated: 'scores_updated',
+} as const;
+
+/**
+ * round (número), status e, em scores_updated, os confrontos com placar.
+ */
+export type CompetitionEventDocDtoPayload = { [key: string]: unknown };
+
+export interface CompetitionEventDocDto {
+  /** round_locked e round_closed no canal league:{league_id}; scores_updated no canal live:{league_id}. */
+  event: CompetitionEventDocDtoEvent;
+  /** round (número), status e, em scores_updated, os confrontos com placar. */
+  payload?: CompetitionEventDocDtoPayload;
+}
+
+export interface MatchupSideDto {
+  teamId: string;
+  teamName: string;
+  /** @nullable */
+  points: number | null;
+}
+
+export type MatchupDtoStage = (typeof MatchupDtoStage)[keyof typeof MatchupDtoStage];
+
+export const MatchupDtoStage = {
+  league: 'league',
+  quarter: 'quarter',
+  semi: 'semi',
+  final: 'final',
+} as const;
+
+/**
+ * live da trava ao fechamento da rodada
+ */
+export type MatchupDtoStatus = (typeof MatchupDtoStatus)[keyof typeof MatchupDtoStatus];
+
+export const MatchupDtoStatus = {
+  scheduled: 'scheduled',
+  live: 'live',
+  final: 'final',
+} as const;
+
+export interface MatchupDto {
+  id: string;
+  round: number;
+  stage: MatchupDtoStage;
+  /** live da trava ao fechamento da rodada */
+  status: MatchupDtoStatus;
+  home: MatchupSideDto;
+  /**
+   * null = folga do mandante
+   * @nullable
+   */
+  away: MatchupSideDto | null;
+  /**
+   * null em empate, folga ou antes do fim
+   * @nullable
+   */
+  winnerTeamId: string | null;
+}
+
+export interface StandingDto {
+  position: number;
+  teamId: string;
+  teamName: string;
+  /** @nullable */
+  ownerId: string | null;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  /** 3 por vitória */
+  tablePoints: number;
+  fantasyPoints: number;
+  /**
+   * Posição no confronto direto entre times empatados em pontos e pontos fantasy
+   * @nullable
+   */
+  h2hRank: number | null;
+}
+
+export interface MatchupDetailDto {
+  matchup: MatchupDto;
+  /**
+   * null antes da trava da rodada
+   * @nullable
+   */
+  home: TeamRoundDto | null;
+  /** @nullable */
+  away: TeamRoundDto | null;
+}
+
+export interface RoundsTickResultDto {
+  locked: number[];
+  closed: number[];
+  settled: number[];
+}
+
+export type RoundProcessResultDtoStatus =
+  (typeof RoundProcessResultDtoStatus)[keyof typeof RoundProcessResultDtoStatus];
+
+export const RoundProcessResultDtoStatus = {
+  scheduled: 'scheduled',
+  locked: 'locked',
+  live: 'live',
+  closed: 'closed',
+  settled: 'settled',
+} as const;
+
+export interface RoundProcessResultDto {
+  round: number;
+  status: RoundProcessResultDtoStatus;
+  /** Ligas recalculadas */
+  leagues: number;
+  /** A rodada fechou nesta chamada */
+  closed: boolean;
+}
+
 export type RoundDtoStatus = (typeof RoundDtoStatus)[keyof typeof RoundDtoStatus];
 
 export const RoundDtoStatus = {
@@ -797,7 +1137,36 @@ export interface RoundSyncResultDto {
    * @nullable
    */
   locksAt: string | null;
+  /** Ligas com pontos recalculados (rodada travada ou fechada; 0 antes da trava) */
+  scoredLeagues: number;
 }
+
+export interface RoundSyncFailureDto {
+  round: number;
+  message: string;
+}
+
+export interface RoundsTotalsDto {
+  appearances: number;
+  scoutRows: number;
+  skippedStats: number;
+}
+
+export interface RoundsSyncResultDto {
+  season: number;
+  from: number;
+  to: number;
+  /** Rodadas importadas */
+  rounds: RoundSyncResultDto[];
+  /** Rodadas que falharam; rode de novo só elas */
+  failed: RoundSyncFailureDto[];
+  totals: RoundsTotalsDto;
+  elapsedMs: number;
+}
+
+export type CompetitionMatchupsParams = {
+  round?: number;
+};
 
 export type SportsPlayersParams = {
   offset?: number;
@@ -827,6 +1196,11 @@ export const SportsPlayersPosition = {
   MEI: 'MEI',
   ATA: 'ATA',
 } as const;
+
+export type InternalRoundsParams = {
+  to?: number;
+  from?: number;
+};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -1215,6 +1589,116 @@ export const draftSetAutoDraft = (
 };
 
 /**
+ * Escalação persistente (vale até o dono mudar), formação, lineupVersion e se dá para editar agora. Qualquer membro da liga vê.
+ * @summary Escalação do time
+ */
+export const lineupGet = (id: string, options?: SecondParameter<typeof request<LineupDto>>) => {
+  return request<LineupDto>({ url: `/v1/teams/${id}/lineup`, method: 'GET' }, options);
+};
+
+/**
+ * Formação do Cartola e 11 titulares do elenco; o resto vira banco. Só antes da trava da próxima rodada (início do primeiro jogo) e com nenhuma rodada em andamento. Time eliminado não mexe.
+ * @summary Dono grava a escalação
+ */
+export const lineupSave = (
+  id: string,
+  saveLineupDto: BodyType<SaveLineupDto>,
+  options?: SecondParameter<typeof request<LineupDto>>,
+) => {
+  return request<LineupDto>(
+    {
+      url: `/v1/teams/${id}/lineup`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: saveLineupDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Escalação congelada na trava, pontos por jogador e substituições automáticas (no fechamento).
+ * @summary Rodada do time
+ */
+export const lineupRound = (
+  id: string,
+  number: number,
+  options?: SecondParameter<typeof request<TeamRoundDto>>,
+) => {
+  return request<TeamRoundDto>({ url: `/v1/teams/${id}/rounds/${number}`, method: 'GET' }, options);
+};
+
+/**
+ * Todos os confrontos (só ida, gerados no fim do draft), com folga quando o número de times é ímpar.
+ * @summary Tabela da fase de liga
+ */
+export const competitionSchedule = (
+  id: string,
+  options?: SecondParameter<typeof request<MatchupDto[]>>,
+) => {
+  return request<MatchupDto[]>({ url: `/v1/leagues/${id}/schedule`, method: 'GET' }, options);
+};
+
+/**
+ * Placar parcial (live) ou final. Sem round, a rodada em andamento da liga, senão a próxima. Realtime: round_locked e round_closed no canal privado league:{league_id}; scores_updated (placar parcial ou final dos confrontos) no canal live:{league_id}. Só membros da liga escutam.
+ * @summary Confrontos de uma rodada
+ */
+export const competitionMatchups = (
+  id: string,
+  params?: CompetitionMatchupsParams,
+  options?: SecondParameter<typeof request<MatchupDto[]>>,
+) => {
+  return request<MatchupDto[]>(
+    { url: `/v1/leagues/${id}/matchups`, method: 'GET', params },
+    options,
+  );
+};
+
+/**
+ * Critérios: pontos (3 por vitória; empate e derrota 0), pontos fantasy, confronto direto entre os empatados e sorteio fixo da liga. Folga não conta.
+ * @summary Classificação
+ */
+export const competitionStandings = (
+  id: string,
+  options?: SecondParameter<typeof request<StandingDto[]>>,
+) => {
+  return request<StandingDto[]>({ url: `/v1/leagues/${id}/standings`, method: 'GET' }, options);
+};
+
+/**
+ * Os dois times lado a lado com a escalação congelada e os pontos de cada jogador (null antes da trava).
+ * @summary Confronto jogador por jogador
+ */
+export const competitionMatchup = (
+  id: string,
+  options?: SecondParameter<typeof request<MatchupDetailDto>>,
+) => {
+  return request<MatchupDetailDto>({ url: `/v1/matchups/${id}`, method: 'GET' }, options);
+};
+
+/**
+ * Trava as rodadas com locks_at vencido, fecha as que terminaram e consolida (settled) as que passaram da janela de correção. O relógio faz isso sozinho a cada ROUNDS_CLOCK_MS.
+ * @summary Roda agora o ciclo das rodadas
+ */
+export const internalTick = (options?: SecondParameter<typeof request<RoundsTickResultDto>>) => {
+  return request<RoundsTickResultDto>({ url: `/v1/internal/rounds/tick`, method: 'POST' }, options);
+};
+
+/**
+ * Em todas as ligas com confronto na rodada da temporada atual. Fecha a rodada se todos os jogos não adiados terminaram. Rodada ainda não travada ou já consolidada não muda.
+ * @summary Recalcula pontos, confrontos e classificação de uma rodada
+ */
+export const internalRecompute = (
+  number: number,
+  options?: SecondParameter<typeof request<RoundProcessResultDto>>,
+) => {
+  return request<RoundProcessResultDto>(
+    { url: `/v1/internal/rounds/${number}/recompute`, method: 'POST' },
+    options,
+  );
+};
+
+/**
  * @summary Temporada atual e próxima rodada aberta
  */
 export const sportsCurrentSeason = (
@@ -1281,6 +1765,20 @@ export const internalRound = (
   );
 };
 
+/**
+ * Uma rodada de cada vez, cada uma com transações curtas, com log de progresso no servidor. Idempotente: rodadas que falharem voltam em `failed` e podem ser importadas de novo. Sem `to`, vai até a rodada atual do provedor. As 38 rodadas levam um ou dois minutos; se o cliente HTTP desistir antes, a importação continua no servidor (ou use `npm run sync:rounds`, que chama rodada a rodada).
+ * @summary Importa jogos e scouts de um intervalo de rodadas
+ */
+export const internalRounds = (
+  params?: InternalRoundsParams,
+  options?: SecondParameter<typeof request<RoundsSyncResultDto>>,
+) => {
+  return request<RoundsSyncResultDto>(
+    { url: `/v1/internal/ingest/rounds`, method: 'POST', params },
+    options,
+  );
+};
+
 export type HealthCheckResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>;
 export type DataStatusResult = NonNullable<Awaited<ReturnType<typeof dataStatus>>>;
 export type DataClubsResult = NonNullable<Awaited<ReturnType<typeof dataClubs>>>;
@@ -1316,6 +1814,21 @@ export type DraftResumeResult = NonNullable<Awaited<ReturnType<typeof draftResum
 export type DraftQueueResult = NonNullable<Awaited<ReturnType<typeof draftQueue>>>;
 export type DraftReplaceQueueResult = NonNullable<Awaited<ReturnType<typeof draftReplaceQueue>>>;
 export type DraftSetAutoDraftResult = NonNullable<Awaited<ReturnType<typeof draftSetAutoDraft>>>;
+export type LineupGetResult = NonNullable<Awaited<ReturnType<typeof lineupGet>>>;
+export type LineupSaveResult = NonNullable<Awaited<ReturnType<typeof lineupSave>>>;
+export type LineupRoundResult = NonNullable<Awaited<ReturnType<typeof lineupRound>>>;
+export type CompetitionScheduleResult = NonNullable<
+  Awaited<ReturnType<typeof competitionSchedule>>
+>;
+export type CompetitionMatchupsResult = NonNullable<
+  Awaited<ReturnType<typeof competitionMatchups>>
+>;
+export type CompetitionStandingsResult = NonNullable<
+  Awaited<ReturnType<typeof competitionStandings>>
+>;
+export type CompetitionMatchupResult = NonNullable<Awaited<ReturnType<typeof competitionMatchup>>>;
+export type InternalTickResult = NonNullable<Awaited<ReturnType<typeof internalTick>>>;
+export type InternalRecomputeResult = NonNullable<Awaited<ReturnType<typeof internalRecompute>>>;
 export type SportsCurrentSeasonResult = NonNullable<
   Awaited<ReturnType<typeof sportsCurrentSeason>>
 >;
@@ -1327,3 +1840,4 @@ export type SportsScoringDefaultsResult = NonNullable<
 export type SportsFormationsResult = NonNullable<Awaited<ReturnType<typeof sportsFormations>>>;
 export type InternalCatalogResult = NonNullable<Awaited<ReturnType<typeof internalCatalog>>>;
 export type InternalRoundResult = NonNullable<Awaited<ReturnType<typeof internalRound>>>;
+export type InternalRoundsResult = NonNullable<Awaited<ReturnType<typeof internalRounds>>>;

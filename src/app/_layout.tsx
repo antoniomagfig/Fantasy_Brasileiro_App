@@ -53,6 +53,14 @@ function RootNavigator() {
           name="liga/[id]/draft"
           options={{ headerShown: true, headerBackTitle: 'Ligas' }}
         />
+        <Stack.Screen
+          name="liga/[id]/index"
+          options={{ headerShown: true, headerBackTitle: 'Ligas' }}
+        />
+        <Stack.Screen
+          name="liga/[id]/confronto/[matchupId]"
+          options={{ headerShown: true, headerBackTitle: 'Liga' }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />

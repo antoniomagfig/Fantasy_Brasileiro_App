@@ -4,13 +4,13 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } f
 import { api, toApiError } from '@/api/client';
 import type { PlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { POSITION_LABELS, POSITIONS, isPosition, type Position } from '../rules';
-import { Chip } from './chip';
 
 const PAGE = 100;
 

@@ -1,13 +1,13 @@
-import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
+import { LeaguePicker } from '@/features/league/league-picker';
+import { Standings } from '@/features/league/standings';
 
 export default function TabelaScreen() {
   return (
     <Screen>
-      <EmptyState
-        title="Tabela"
-        description="Classificação da fase de liga e chaveamento do mata-mata."
-      />
+      <LeaguePicker emptyTitle="Tabela">
+        {(league) => <Standings leagueId={league.id} myTeamId={league.teamId} />}
+      </LeaguePicker>
     </Screen>
   );
 }
