@@ -20,6 +20,7 @@ export function Chip({ label, selected, onPress, grow }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      hitSlop={4}
       style={({ pressed }) => [
         styles.chip,
         {
@@ -38,6 +39,8 @@ export function Chip({ label, selected, onPress, grow }: ChipProps) {
 
 const styles = StyleSheet.create({
   chip: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.one,
     borderRadius: Radius.large,

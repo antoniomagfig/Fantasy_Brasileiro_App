@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Spacing } from '@/constants/theme';
 
 import { FreeAgency } from './free-agency';
@@ -24,16 +24,15 @@ export function Market({
   const [tab, setTab] = useState<MarketTab>(initialTab);
   return (
     <View style={styles.gap}>
-      <View style={styles.tabs}>
-        <Chip label="Livres" grow selected={tab === 'fa'} onPress={() => setTab('fa')} />
-        <Chip label="Trocas" grow selected={tab === 'trades'} onPress={() => setTab('trades')} />
-        <Chip
-          label="Histórico"
-          grow
-          selected={tab === 'history'}
-          onPress={() => setTab('history')}
-        />
-      </View>
+      <SegmentedControl
+        options={[
+          { value: 'fa', label: 'Livres' },
+          { value: 'trades', label: 'Trocas' },
+          { value: 'history', label: 'Histórico' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
       {tab === 'fa' ? <FreeAgency leagueId={leagueId} teamId={teamId} /> : null}
       {tab === 'trades' ? <Trades leagueId={leagueId} teamId={teamId} /> : null}
       {tab === 'history' ? <Transactions leagueId={leagueId} teamId={teamId} /> : null}
@@ -43,5 +42,4 @@ export function Market({
 
 const styles = StyleSheet.create({
   gap: { gap: Spacing.three },
-  tabs: { flexDirection: 'row', gap: Spacing.two },
 });
