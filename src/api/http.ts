@@ -5,6 +5,7 @@ import {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import { Platform } from 'react-native';
 
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
@@ -68,10 +69,11 @@ export function toApiError(error: unknown): ApiError {
   }
   const { response } = error;
   if (!response) {
-    return new ApiError(
-      `Não consegui falar com a API em ${env.apiUrl}. No celular, use o IP do computador na rede (veja o README).`,
-      'network',
-    );
+    const hint =
+      Platform.OS === 'web'
+        ? 'Confira se o backend está rodando (npm run start:dev) nessa porta.'
+        : 'No celular, EXPO_PUBLIC_API_URL tem que ser o IP do computador na rede (veja o README).';
+    return new ApiError(`Não consegui falar com a API em ${env.apiUrl}. ${hint}`, 'network');
   }
   const status = response.status;
   const message =

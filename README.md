@@ -39,7 +39,7 @@ No celular, `localhost` é o próprio celular, não o seu computador. Para o app
 
 1. Celular e computador na **mesma rede Wi-Fi** (rede de visitante ou com "isolamento de clientes" não serve).
 2. Descubra o IP do computador na rede. O jeito mais fácil: rode `npm start` e veja o endereço embaixo do QR code (`exp://192.168.0.10:8081`). Ou: `ipconfig` no Windows (Endereço IPv4), `ipconfig getifaddr en0` no macOS, `hostname -I` no Linux.
-3. No `.env`, aponte a API para esse IP: `EXPO_PUBLIC_API_URL=http://192.168.0.10:3000`.
+3. No `.env`, aponte a API para esse IP: `EXPO_PUBLIC_API_URL=http://192.168.0.10:3000`. Isso só vale no celular/emulador: a web (`npm run web`) ignora essa variável e usa o host da própria página na porta 3000 (abrindo `localhost:8081`, a API é `http://localhost:3000`). Dá para deixar o IP no `.env` e usar web e celular ao mesmo tempo.
 4. Reinicie limpando o cache, para o valor novo entrar no bundle: `npm start -- -c`. Leia o QR code com o Expo Go.
 5. Na aba **Ligas**, o cartão "API" mostra a URL usada e diz **Conectado** quando dá certo. Se der erro, a mensagem aparece ali.
 
@@ -70,11 +70,12 @@ No iPhone o Expo Go também não serve para push remoto de um projeto próprio; 
 
 ## Variáveis de ambiente
 
-| Variável                               | Para quê                                                   |
-| -------------------------------------- | ---------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`                  | URL da API NestJS. No celular, o IP do computador na rede. |
-| `EXPO_PUBLIC_SUPABASE_URL`             | URL do projeto Supabase.                                   |
-| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave publishable (ou anon). Nunca a service role.         |
+| Variável                               | Para quê                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`                  | URL da API NestJS no celular/emulador (o IP do computador na rede). A web ignora. |
+| `EXPO_PUBLIC_WEB_API_URL`              | Opcional. URL da API na web. Sem ela, a web usa `<host da página>:3000`.          |
+| `EXPO_PUBLIC_SUPABASE_URL`             | URL do projeto Supabase.                                                          |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave publishable (ou anon). Nunca a service role.                                |
 
 Tudo que começa com `EXPO_PUBLIC_` vai para dentro do app, então não coloque segredos.
 
@@ -82,7 +83,7 @@ Tudo que começa com `EXPO_PUBLIC_` vai para dentro do app, então não coloque 
 
 Todas as chamadas passam pela instância do axios em `src/api/http.ts`, que:
 
-- usa `EXPO_PUBLIC_API_URL` como `baseURL` e timeout de 15 s;
+- usa como `baseURL` a URL de `src/lib/env.ts` (no celular `EXPO_PUBLIC_API_URL`; na web `EXPO_PUBLIC_WEB_API_URL` ou `<host da página>:3000`) e timeout de 15 s;
 - manda o token do Supabase no header `Authorization` quando há sessão;
 - no 401, renova a sessão uma vez e repete a chamada; se não der, sai da conta e o app volta ao login;
 - transforma qualquer falha em `ApiError` (`kind`: `network`, `timeout` ou `http`; `status`; `message` em português, ou a mensagem do NestJS quando vier).
