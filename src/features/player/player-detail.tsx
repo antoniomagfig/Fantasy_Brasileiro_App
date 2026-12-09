@@ -207,7 +207,11 @@ function RoundCard({ round: r }: { round: PlayerRoundDto }) {
             <View
               key={s.code}
               accessibilityLabel={`${s.name}: ${s.qty}, ${formatPoints(s.points)} pontos`}
-              style={[styles.scout, { borderColor: theme.border }]}>
+              style={[
+                styles.scout,
+                { borderColor: theme.border },
+                s.points === 0 && styles.noCount,
+              ]}>
               <ThemedText type="small">
                 {s.qty > 1 ? `${s.qty} ` : ''}
                 <ThemedText type="smallBold">{s.shortCode}</ThemedText>{' '}
@@ -266,6 +270,8 @@ const styles = StyleSheet.create({
   roundHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   roundNo: { width: 32, fontVariant: ['tabular-nums'] },
   scouts: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
+  // Scout que não vale para a posição do jogador.
+  noCount: { opacity: 0.45 },
   scout: {
     borderWidth: 1,
     borderRadius: Radius.small,

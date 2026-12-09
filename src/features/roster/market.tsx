@@ -15,7 +15,7 @@ export function Market({ league }: { league: MyLeagueDto }) {
   return (
     <View style={styles.gap}>
       <View style={styles.tabs}>
-        <Chip label="Jogadores livres" grow selected={tab === 'fa'} onPress={() => setTab('fa')} />
+        <Chip label="Livres" grow selected={tab === 'fa'} onPress={() => setTab('fa')} />
         <Chip label="Trocas" grow selected={tab === 'trades'} onPress={() => setTab('trades')} />
         <Chip
           label="Histórico"
