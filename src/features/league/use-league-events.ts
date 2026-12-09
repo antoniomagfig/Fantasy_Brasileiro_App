@@ -18,7 +18,8 @@ import { supabase } from '@/lib/supabase';
  * round_locked e round_closed no canal league:{liga}; scores_updated no
  * canal live:{liga}. Os dois são privados (só membros da liga). Os
  * movimentos de elenco (player_added, player_dropped, trade_accepted) e o
- * mata-mata (playoffs_updated, league_finished) também chegam no league:{liga}.
+ * mata-mata (playoffs_updated, league_finished) também chegam no league:{liga},
+ * assim como league_deleted (o comissário excluiu a liga: o GET dá 404).
  */
 export type LeagueEvent =
   | 'round_locked'
@@ -28,7 +29,8 @@ export type LeagueEvent =
   | 'player_dropped'
   | 'trade_accepted'
   | 'playoffs_updated'
-  | 'league_finished';
+  | 'league_finished'
+  | 'league_deleted';
 
 const LEAGUE_CHANNEL_EVENTS = [
   'round_locked',
@@ -38,6 +40,7 @@ const LEAGUE_CHANNEL_EVENTS = [
   'trade_accepted',
   'playoffs_updated',
   'league_finished',
+  'league_deleted',
 ] as const;
 
 export type RealtimeStatus = 'off' | 'connecting' | 'on' | 'error';

@@ -652,6 +652,84 @@
         "tags": [
           "leagues"
         ]
+      },
+      "delete": {
+        "description": "Vale em qualquer fase e não tem volta: times, elencos, draft, confrontos, trocas e histórico são apagados. Confirma pelo nome da liga no corpo. Os outros donos de time recebem uma notificação (central e push).",
+        "operationId": "LeaguesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteLeagueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "CONFIRMATION_MISMATCH: o nome não confere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário exclui a liga",
+        "tags": [
+          "leagues"
+        ]
       }
     },
     "/v1/leagues/{id}/scoring": {
@@ -4167,6 +4245,185 @@
           "internal"
         ]
       }
+    },
+    "/v1/notifications": {
+      "get": {
+        "description": "Da mais nova para a mais antiga, de todas as ligas (e as gerais). Guardadas por 90 dias; as de uma liga somem quando ela é excluída. Sem Realtime: o app consulta o contador ao abrir e de tempos em tempos.",
+        "operationId": "InboxController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Central de notificações do usuário",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "InboxController_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Quantas notificações não lidas (sino)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/read-all": {
+      "post": {
+        "operationId": "InboxController_readAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Marca todas como lidas",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/{id}/read": {
+      "post": {
+        "operationId": "InboxController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Marca uma notificação como lida",
+        "tags": [
+          "notifications"
+        ]
+      }
     }
   },
   "info": {
@@ -4497,6 +4754,7 @@
               "TRADES_CLOSED",
               "TRADE_NOT_PENDING",
               "TRADE_INVALID",
+              "CONFIRMATION_MISMATCH",
               "INTERNAL"
             ],
             "example": "LEAGUE_FULL"
@@ -5001,6 +5259,19 @@
             "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
           }
         }
+      },
+      "DeleteLeagueDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Liga dos Amigos",
+            "description": "Nome da liga digitado pelo comissário, para confirmar (maiúsculas e espaços nas pontas não importam)"
+          }
+        },
+        "required": [
+          "name"
+        ]
       },
       "ScoringItemDto": {
         "type": "object",
@@ -7866,6 +8137,120 @@
           "failed",
           "totals",
           "elapsedMs"
+        ]
+      },
+      "NotificationKind": {
+        "type": "string",
+        "enum": [
+          "draft_turn",
+          "trade_received",
+          "trade_accepted",
+          "trade_rejected",
+          "lineup_reminder",
+          "draft_scheduled",
+          "draft_started",
+          "team_joined",
+          "team_removed",
+          "league_deleted"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Proposta de troca"
+          },
+          "body": {
+            "type": "string",
+            "example": "Os Boleiros oferece Hulk por Arrascaeta (Liga dos Amigos)."
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "example": "/liga/2b0c…?aba=mercado&mercado=trocas",
+            "description": "Rota do app que a notificação abre (a mesma do push)"
+          },
+          "leagueId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Liga da notificação; null quando é geral (lembrete de várias ligas, liga excluída, time removido)"
+          },
+          "leagueName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Liga dos Amigos"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "url",
+          "leagueId",
+          "leagueName",
+          "readAt",
+          "createdAt"
+        ]
+      },
+      "NotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "nextBefore": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Passe em before para a próxima página; null no fim"
+          },
+          "unread": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore",
+          "unread"
+        ]
+      },
+      "UnreadCountDto": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "unread"
         ]
       }
     }

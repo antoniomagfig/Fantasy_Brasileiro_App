@@ -177,6 +177,7 @@ export const ApiErrorDtoCode = {
   TRADES_CLOSED: 'TRADES_CLOSED',
   TRADE_NOT_PENDING: 'TRADE_NOT_PENDING',
   TRADE_INVALID: 'TRADE_INVALID',
+  CONFIRMATION_MISMATCH: 'CONFIRMATION_MISMATCH',
   INTERNAL: 'INTERNAL',
 } as const;
 
@@ -460,6 +461,11 @@ export interface UpdateLeagueDto {
    * @maximum 18
    */
   rosterSize?: number;
+}
+
+export interface DeleteLeagueDto {
+  /** Nome da liga digitado pelo comissário, para confirmar (maiúsculas e espaços nas pontas não importam) */
+  name: string;
 }
 
 export type ScoringItemDtoPositionsItem =
@@ -1823,6 +1829,57 @@ export interface RoundsSyncResultDto {
   elapsedMs: number;
 }
 
+export type NotificationKind = (typeof NotificationKind)[keyof typeof NotificationKind];
+
+export const NotificationKind = {
+  draft_turn: 'draft_turn',
+  trade_received: 'trade_received',
+  trade_accepted: 'trade_accepted',
+  trade_rejected: 'trade_rejected',
+  lineup_reminder: 'lineup_reminder',
+  draft_scheduled: 'draft_scheduled',
+  draft_started: 'draft_started',
+  team_joined: 'team_joined',
+  team_removed: 'team_removed',
+  league_deleted: 'league_deleted',
+} as const;
+
+export interface NotificationDto {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  /**
+   * Rota do app que a notificação abre (a mesma do push)
+   * @nullable
+   */
+  url: string | null;
+  /**
+   * Liga da notificação; null quando é geral (lembrete de várias ligas, liga excluída, time removido)
+   * @nullable
+   */
+  leagueId: string | null;
+  /** @nullable */
+  leagueName: string | null;
+  /** @nullable */
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPageDto {
+  items: NotificationDto[];
+  /**
+   * Passe em before para a próxima página; null no fim
+   * @nullable
+   */
+  nextBefore: string | null;
+  unread: number;
+}
+
+export interface UnreadCountDto {
+  unread: number;
+}
+
 export type CompetitionMatchupsParams = {
   round?: number;
 };
@@ -1937,6 +1994,11 @@ export type BrasileiraoRoundParams = {
 export type InternalRoundsParams = {
   to?: number;
   from?: number;
+};
+
+export type NotificationsListParams = {
+  limit?: number;
+  before?: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -2099,6 +2161,26 @@ export const leaguesUpdate = (
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       data: updateLeagueDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Vale em qualquer fase e não tem volta: times, elencos, draft, confrontos, trocas e histórico são apagados. Confirma pelo nome da liga no corpo. Os outros donos de time recebem uma notificação (central e push).
+ * @summary Comissário exclui a liga
+ */
+export const leaguesRemove = (
+  id: string,
+  deleteLeagueDto: BodyType<DeleteLeagueDto>,
+  options?: SecondParameter<typeof request<void>>,
+) => {
+  return request<void>(
+    {
+      url: `/v1/leagues/${id}`,
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      data: deleteLeagueDto,
     },
     options,
   );
@@ -2755,6 +2837,38 @@ export const internalRounds = (
   );
 };
 
+/**
+ * Da mais nova para a mais antiga, de todas as ligas (e as gerais). Guardadas por 90 dias; as de uma liga somem quando ela é excluída. Sem Realtime: o app consulta o contador ao abrir e de tempos em tempos.
+ * @summary Central de notificações do usuário
+ */
+export const notificationsList = (
+  params?: NotificationsListParams,
+  options?: SecondParameter<typeof request<NotificationPageDto>>,
+) => {
+  return request<NotificationPageDto>({ url: `/v1/notifications`, method: 'GET', params }, options);
+};
+
+/**
+ * @summary Quantas notificações não lidas (sino)
+ */
+export const notificationsUnread = (options?: SecondParameter<typeof request<UnreadCountDto>>) => {
+  return request<UnreadCountDto>({ url: `/v1/notifications/unread-count`, method: 'GET' }, options);
+};
+
+/**
+ * @summary Marca todas como lidas
+ */
+export const notificationsReadAll = (options?: SecondParameter<typeof request<UnreadCountDto>>) => {
+  return request<UnreadCountDto>({ url: `/v1/notifications/read-all`, method: 'POST' }, options);
+};
+
+/**
+ * @summary Marca uma notificação como lida
+ */
+export const notificationsRead = (id: string, options?: SecondParameter<typeof request<void>>) => {
+  return request<void>({ url: `/v1/notifications/${id}/read`, method: 'POST' }, options);
+};
+
 export type HealthCheckResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>;
 export type DataStatusResult = NonNullable<Awaited<ReturnType<typeof dataStatus>>>;
 export type DataClubsResult = NonNullable<Awaited<ReturnType<typeof dataClubs>>>;
@@ -2771,6 +2885,7 @@ export type LeaguesCreateResult = NonNullable<Awaited<ReturnType<typeof leaguesC
 export type LeaguesJoinResult = NonNullable<Awaited<ReturnType<typeof leaguesJoin>>>;
 export type LeaguesGetResult = NonNullable<Awaited<ReturnType<typeof leaguesGet>>>;
 export type LeaguesUpdateResult = NonNullable<Awaited<ReturnType<typeof leaguesUpdate>>>;
+export type LeaguesRemoveResult = NonNullable<Awaited<ReturnType<typeof leaguesRemove>>>;
 export type LeaguesScoringResult = NonNullable<Awaited<ReturnType<typeof leaguesScoring>>>;
 export type LeaguesUpdateScoringResult = NonNullable<
   Awaited<ReturnType<typeof leaguesUpdateScoring>>
@@ -2843,3 +2958,11 @@ export type BrasileiraoRoundResult = NonNullable<Awaited<ReturnType<typeof brasi
 export type InternalCatalogResult = NonNullable<Awaited<ReturnType<typeof internalCatalog>>>;
 export type InternalRoundResult = NonNullable<Awaited<ReturnType<typeof internalRound>>>;
 export type InternalRoundsResult = NonNullable<Awaited<ReturnType<typeof internalRounds>>>;
+export type NotificationsListResult = NonNullable<Awaited<ReturnType<typeof notificationsList>>>;
+export type NotificationsUnreadResult = NonNullable<
+  Awaited<ReturnType<typeof notificationsUnread>>
+>;
+export type NotificationsReadAllResult = NonNullable<
+  Awaited<ReturnType<typeof notificationsReadAll>>
+>;
+export type NotificationsReadResult = NonNullable<Awaited<ReturnType<typeof notificationsRead>>>;

@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
+import { NotificationBell } from '@/components/notification-bell';
 import { useTheme } from '@/hooks/use-theme';
 
 function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorValue }) {
@@ -19,6 +20,9 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
+        // Sino em todas as abas: as notificações são de todas as ligas, e o
+        // menu continua com três abas (Ligas, Tabela, Perfil).
+        headerRight: () => <NotificationBell />,
       }}>
       <Tabs.Screen
         name="index"

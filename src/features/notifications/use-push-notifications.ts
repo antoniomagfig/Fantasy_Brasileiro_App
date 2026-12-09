@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 import { notificationUrl, registerForPush } from './push';
+import { refreshUnread } from './unread-store';
 
 const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -28,7 +29,12 @@ export function usePushNotifications(userId: string | null) {
     void register();
     // O token do aparelho pode mudar (reinstalação, FCM renovou): registra de novo.
     const sub = Notifications.addPushTokenListener(() => void register());
-    return () => sub.remove();
+    // Push com o app aberto: a central ganhou uma notificação.
+    const received = Notifications.addNotificationReceivedListener(() => void refreshUnread());
+    return () => {
+      sub.remove();
+      received.remove();
+    };
   }, [userId]);
 
   const response = Notifications.useLastNotificationResponse();
