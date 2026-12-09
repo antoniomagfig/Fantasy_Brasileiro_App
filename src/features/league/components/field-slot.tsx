@@ -1,13 +1,18 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LineupPlayerDto } from '@/api/generated';
+import { ClubBadge } from '@/components/club-badge';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { STATUS_LABELS } from './player-badge';
 
 type FieldSlotProps = {
-  player: Pick<LineupPlayerDto, 'name' | 'clubShortName' | 'status'> | null;
+  player:
+    | (Pick<LineupPlayerDto, 'name' | 'clubShortName' | 'status'> & {
+        clubBadgeUrl?: string | null;
+      })
+    | null;
   position: string;
   /** Segunda linha (clube, pontos...). */
   caption?: string;
@@ -59,6 +64,11 @@ export function FieldSlot({
         <Text style={[styles.shirtText, { color: player ? '#0B5A2C' : '#FFFFFF' }]}>
           {badge ?? position}
         </Text>
+        {player ? (
+          <View style={styles.crest}>
+            <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={18} />
+          </View>
+        ) : null}
         {status ? (
           <View
             style={[
@@ -91,6 +101,7 @@ const styles = StyleSheet.create({
   },
   dashed: { borderStyle: 'dashed' },
   shirtText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '800' },
+  crest: { position: 'absolute', bottom: -4, left: -6 },
   dot: {
     position: 'absolute',
     top: -2,

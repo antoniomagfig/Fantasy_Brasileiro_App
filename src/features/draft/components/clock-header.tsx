@@ -1,6 +1,7 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import type { DraftStateDto, TeamDto } from '@/api/generated';
+import type { DraftStateDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -13,13 +14,11 @@ import type { RealtimeStatus } from '../use-draft-room';
 
 type ClockHeaderProps = {
   draft: DraftStateDto;
-  teams: TeamDto[];
   myTeamId: string | null;
   clockOffsetMs: number;
   realtime: RealtimeStatus;
   isCommissioner: boolean;
   busy: boolean;
-  onStart(): void;
   onPause(): void;
   onResume(): void;
   onToggleAuto(enabled: boolean): void;
@@ -43,13 +42,11 @@ const REALTIME_TEXT: Record<RealtimeStatus, string> = {
 /** Topo da sala: quem está na vez, cronômetro, avisos e controles. */
 export function ClockHeader({
   draft,
-  teams,
   myTeamId,
   clockOffsetMs,
   realtime,
   isCommissioner,
   busy,
-  onStart,
   onPause,
   onResume,
   onToggleAuto,
@@ -61,6 +58,13 @@ export function ClockHeader({
   const onClock = current ? draft.order.find((o) => o.teamId === current.teamId) : undefined;
   const myTurn = Boolean(current && myTeamId && current.teamId === myTeamId);
   const myOrder = draft.order.find((o) => o.teamId === myTeamId);
+  const [showAutoHelp, setShowAutoHelp] = useState(false);
+  const orderNote =
+    draft.order.length > 0
+      ? myOrder
+        ? `Ordem sorteada: você escolhe em ${myOrder.slot}º.`
+        : 'Ordem sorteada.'
+      : 'A ordem ainda não foi sorteada.';
 
   const shownMs =
     draft.status === 'paused' ? (draft.pausedRemainingMs ?? null) : (remaining ?? null);
@@ -72,7 +76,11 @@ export function ClockHeader({
       style={[styles.card, myTurn && { borderColor: theme.primary, borderWidth: 2 }]}>
       <View style={styles.row}>
         <ThemedText type="smallBold" themeColor="textSecondary">
-          {STATUS_TEXT[draft.status]}
+          {
+            STATUS_TEXT[
+              draft.status === 'scheduled' && !draft.scheduledAt ? 'not_scheduled' : draft.status
+            ]
+          }
           {current && teamCount > 0
             ? ` · escolha ${pickLabel(current.pickNo, teamCount)} (${current.pickNo}/${draft.totalPicks})`
             : ''}
@@ -123,18 +131,12 @@ export function ClockHeader({
         </View>
       ) : null}
 
-      {draft.status === 'scheduled' && draft.scheduledAt ? (
-        <ThemedText>
-          Começa em {new Date(draft.scheduledAt).toLocaleString('pt-BR')}. A ordem é sorteada na
-          hora.
-        </ThemedText>
-      ) : null}
-      {draft.status === 'not_scheduled' ? (
+      {draft.status === 'scheduled' || draft.status === 'not_scheduled' ? (
         <ThemedText themeColor="textSecondary">
-          {isCommissioner
-            ? 'Você é o comissário: comece o draft quando todos os times tiverem entrado.'
-            : 'Espere o comissário marcar ou começar o draft.'}{' '}
-          {teams.length} times na liga.
+          {draft.waitingForCommissioner
+            ? 'Passou do horário marcado, aguardando o comissário iniciar.'
+            : 'Sala de espera.'}{' '}
+          {orderNote}
         </ThemedText>
       ) : null}
       {draft.status === 'done' ? (
@@ -157,6 +159,15 @@ export function ClockHeader({
                 thumbColor={theme.background}
               />
               <ThemedText type="small">Escolha automática</ThemedText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="O que é a escolha automática?"
+                hitSlop={8}
+                onPress={() => setShowAutoHelp((v) => !v)}>
+                <ThemedText type="small" themeColor="primary" style={styles.underline}>
+                  {showAutoHelp ? 'fechar' : 'o que é?'}
+                </ThemedText>
+              </Pressable>
             </View>
           ) : (
             <View style={styles.flex} />
@@ -166,17 +177,42 @@ export function ClockHeader({
               <Button title="Pausar" variant="secondary" loading={busy} onPress={onPause} />
             ) : draft.status === 'paused' ? (
               <Button title="Retomar" loading={busy} onPress={onResume} />
-            ) : (
-              <Button title="Começar o draft agora" loading={busy} onPress={onStart} />
-            )
+            ) : null
           ) : null}
         </View>
       ) : null}
+      {showAutoHelp ? <AutoDraftHelp pickSeconds={draft.pickSeconds} /> : null}
     </ThemedView>
   );
 }
 
+/** Explica a escolha automática e o que acontece quando o tempo acaba. */
+export function AutoDraftHelp({ pickSeconds }: { pickSeconds?: number }) {
+  const time = pickSeconds ? `${pickSeconds} s` : 'o tempo da liga';
+  return (
+    <View style={styles.help}>
+      <ThemedText type="small">
+        <ThemedText type="smallBold">Ligada:</ThemedText> o servidor escolhe por você assim que
+        chega a sua vez, sem esperar o relógio. Bom para quando você precisa sair.
+      </ThemedText>
+      <ThemedText type="small">
+        <ThemedText type="smallBold">Desligada:</ThemedText> você tem {time} para escolher. Se o
+        tempo acabar, o servidor escolhe por você do mesmo jeito, e o draft segue. Depois de 2
+        escolhas seguidas por tempo esgotado, a escolha automática liga sozinha; ela desliga quando
+        você escolher alguém.
+      </ThemedText>
+      <ThemedText type="small">
+        <ThemedText type="smallBold">Quem é escolhido:</ThemedText> o primeiro dos seus favoritos
+        que ainda estiver livre e couber na sua formação. Sem favoritos, o jogador livre que mais
+        pontuou na temporada passada (lesionados e suspensos ficam por último).
+      </ThemedText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  help: { gap: Spacing.one },
+  underline: { textDecorationLine: 'underline' },
   card: { padding: Spacing.three, borderRadius: Radius.large, gap: Spacing.two },
   row: {
     flexDirection: 'row',

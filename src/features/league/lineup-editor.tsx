@@ -11,6 +11,7 @@ import type { LineupDto, LineupPlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -335,6 +336,7 @@ function BenchRow({
       <View style={[styles.posBadge, { backgroundColor: theme.background }]}>
         <ThemedText type="smallBold">{player.position}</ThemedText>
       </View>
+      <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={24} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {player.name}

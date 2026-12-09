@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { DraftOrderItemDto, DraftPickDto } from '@/api/generated';
+import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,6 +33,7 @@ export function PickFeed({ picks, order, myTeamId }: PickFeedProps) {
           <ThemedText type="code" themeColor="textSecondary" style={styles.label}>
             {pickLabel(p.pickNo, order.length || 1)}
           </ThemedText>
+          <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={24} />
           <View style={styles.flex}>
             <ThemedText>
               {p.playerName}{' '}

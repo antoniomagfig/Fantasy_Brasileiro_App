@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { DraftPickDto } from '@/api/generated';
+import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -64,6 +65,7 @@ export function Roster({ title, picks, rosterSize, teamCount, allowed }: RosterP
             ) : (
               mine.map((p) => (
                 <View key={p.pickNo} style={styles.player}>
+                  <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={20} />
                   <ThemedText style={styles.flex}>{p.playerName}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {p.clubShortName ?? ''} · {pickLabel(p.pickNo, teamCount)}
