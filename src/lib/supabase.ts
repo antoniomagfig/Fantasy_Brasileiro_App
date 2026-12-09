@@ -4,7 +4,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, processLock, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { parseAuthCallback, type AuthCallback } from './auth-callback';
 import { env } from './env';
+
+/**
+ * Na web, o cliente do Supabase consome e apaga o #access_token da URL ao ser
+ * criado. Guardamos os parâmetros antes, para saber se a página abriu por um
+ * link de redefinir senha (ou por um link que falhou).
+ */
+export const initialWebAuthCallback: AuthCallback | null =
+  Platform.OS === 'web' && typeof window !== 'undefined'
+    ? parseAuthCallback(window.location.href)
+    : null;
 
 /**
  * Cliente do Supabase, ou null quando as variáveis não foram definidas
