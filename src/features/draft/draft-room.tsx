@@ -15,13 +15,19 @@ import { ClockHeader } from './components/clock-header';
 import { OrderBoard } from './components/order-board';
 import { PickFeed } from './components/pick-feed';
 import { PlayerList } from './components/player-list';
+import { QueuePanel } from './components/queue-panel';
+import { WaitingRoom } from './components/waiting-room';
 import { Roster } from './components/roster';
 import { allowedPositions, countPositions } from './rules';
+import { useDraftQueue } from './use-draft-queue';
 import { useDraftRoom } from './use-draft-room';
 
-type Tab = 'players' | 'roster' | 'feed' | 'order';
+type Tab = 'lobby' | 'players' | 'queue' | 'roster' | 'feed' | 'order';
+type SideTab = Exclude<Tab, 'players'>;
 const TAB_LABELS: Record<Tab, string> = {
+  lobby: 'Sala',
   players: 'Jogadores',
+  queue: 'Favoritos',
   roster: 'Elencos',
   feed: 'Escolhas',
   order: 'Ordem',
@@ -38,8 +44,8 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   const room = useDraftRoom(leagueId);
   const { league, draft, applyPick, applyState, refresh } = room;
 
-  const [tab, setTab] = useState<Tab>('players');
-  const [sideTab, setSideTab] = useState<Exclude<Tab, 'players'>>('roster');
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [sideTab, setSideTab] = useState<SideTab | null>(null);
   const [rosterTeamId, setRosterTeamId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -53,6 +59,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
     () => (picks ?? []).filter((p) => p.teamId === myTeamId),
     [picks, myTeamId],
   );
+  const queue = useDraftQueue(myTeamId, picks?.length ?? 0);
   const rosterSize = draft?.rosterSize ?? 18;
   const allowed = useMemo(
     () =>
@@ -81,6 +88,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   }
 
   const canPick = draft.status === 'live';
+  const started = draft.status !== 'not_scheduled' && draft.status !== 'scheduled';
   const myTurn = Boolean(myTeamId && draft.currentPick?.teamId === myTeamId);
 
   async function pick(player: PlayerDto) {
@@ -118,13 +126,11 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
     <>
       <ClockHeader
         draft={draft}
-        teams={league.teams}
         myTeamId={myTeamId}
         clockOffsetMs={room.clockOffsetMs}
         realtime={room.realtime}
         isCommissioner={league.isCommissioner}
         busy={busy}
-        onStart={() => void run(() => api.draftStart(leagueId))}
         onPause={() => void run(() => api.draftPause(leagueId))}
         onResume={() => void run(() => api.draftResume(leagueId))}
         onToggleAuto={(enabled) =>
@@ -142,6 +148,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
 
   const players = (
     <PlayerList
+      leagueId={leagueId}
       takenIds={takenIds}
       allowed={allowed}
       myTurn={myTurn}
@@ -149,6 +156,8 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
       picking={picking}
       pickError={pickError}
       onPick={(p) => void pick(p)}
+      favoriteIds={queue.ids}
+      onToggleFavorite={queue.toggle}
     />
   );
 
@@ -165,7 +174,19 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
     ? draft.order.map((o) => ({ id: o.teamId, name: o.teamName }))
     : league.teams.map((t) => ({ id: t.id, name: t.name }));
 
-  const panels: Record<Exclude<Tab, 'players'>, ReactNode> = {
+  const panels: Record<SideTab, ReactNode> = {
+    lobby: (
+      <WaitingRoom
+        draft={draft}
+        myTeamId={myTeamId}
+        isCommissioner={league.isCommissioner}
+        onlineTeamIds={room.onlineTeamIds}
+        busy={busy}
+        onReady={(ready) => myTeamId && void run(() => api.draftSetReady(myTeamId, { ready }))}
+        onStart={() => void run(() => api.draftStart(leagueId))}
+      />
+    ),
+    queue: <QueuePanel queue={queue} started={started} />,
     roster: (
       <View style={styles.gap}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -190,22 +211,53 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
       </View>
     ),
     feed: <PickFeed picks={draft.picks} order={draft.order} myTeamId={myTeamId} />,
-    order: <OrderBoard draft={draft} myTeamId={myTeamId} />,
+    order: (
+      <OrderBoard
+        draft={draft}
+        myTeamId={myTeamId}
+        drawing={busy}
+        onDrawOrder={
+          league.isCommissioner && !started
+            ? () => void run(() => api.draftDrawOrder(leagueId))
+            : undefined
+        }
+      />
+    ),
   };
 
-  const tabBar = (tabs: Tab[], value: Tab, onChange: (t: Tab) => void) => (
-    <View style={styles.tabs}>
-      {tabs.map((t) => (
-        <Chip
-          key={t}
-          grow
-          label={TAB_LABELS[t]}
-          selected={value === t}
-          onPress={() => onChange(t)}
-        />
-      ))}
-    </View>
-  );
+  const tabBar = (tabs: Tab[], value: Tab, onChange: (t: Tab) => void) => {
+    const chips = tabs.map((t) => (
+      <Chip
+        key={t}
+        grow={tabs.length <= 4}
+        label={TAB_LABELS[t]}
+        selected={value === t}
+        onPress={() => onChange(t)}
+      />
+    ));
+    // Cinco abas não cabem num celular estreito: rola de lado.
+    return tabs.length <= 4 ? (
+      <View style={styles.tabs}>{chips}</View>
+    ) : (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.tabScroll}
+        contentContainerStyle={styles.tabs}>
+        {chips}
+      </ScrollView>
+    );
+  };
+
+  // Antes do draft: sala de espera, jogadores, favoritos e ordem. Durante: o resto.
+  const sideTabs: SideTab[] = started
+    ? ['queue', 'roster', 'feed', 'order']
+    : ['lobby', 'queue', 'order'];
+  const shownSide = sideTab && sideTabs.includes(sideTab) ? sideTab : sideTabs[0];
+  const mainTabs: Tab[] = started
+    ? ['players', 'queue', 'roster', 'feed', 'order']
+    : ['lobby', 'players', 'queue', 'order'];
+  const shownTab = tab && mainTabs.includes(tab) ? tab : mainTabs[0];
 
   if (wide) {
     return (
@@ -215,11 +267,9 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
           <View style={[styles.fill, styles.columns]}>
             <View style={[styles.fill, styles.column]}>{players}</View>
             <View style={[styles.fill, styles.column]}>
-              {tabBar(['roster', 'feed', 'order'], sideTab, (t) =>
-                setSideTab(t as Exclude<Tab, 'players'>),
-              )}
+              {tabBar(sideTabs, shownSide, (t) => setSideTab(t as SideTab))}
               <ScrollView style={styles.fill} contentContainerStyle={styles.scrollPad}>
-                {panels[sideTab]}
+                {panels[shownSide]}
               </ScrollView>
             </View>
           </View>
@@ -231,12 +281,12 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   return (
     <ThemedView style={[styles.fill, styles.padded]}>
       {header}
-      {tabBar(['players', 'roster', 'feed', 'order'], tab, setTab)}
-      {tab === 'players' ? (
+      {tabBar(mainTabs, shownTab, setTab)}
+      {shownTab === 'players' ? (
         <View style={styles.fill}>{players}</View>
       ) : (
         <ScrollView style={styles.fill} contentContainerStyle={styles.scrollPad}>
-          {panels[tab]}
+          {panels[shownTab]}
         </ScrollView>
       )}
     </ThemedView>
@@ -252,6 +302,7 @@ const styles = StyleSheet.create({
   column: { gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   tabs: { flexDirection: 'row', gap: Spacing.one },
+  tabScroll: { flexGrow: 0 },
   gap: { gap: Spacing.three },
   scrollPad: { paddingBottom: Spacing.five },
 });

@@ -30,6 +30,11 @@ export interface Club {
   name: string;
   abbreviation: string;
   slug: string;
+  /**
+   * Escudo do clube, o maior tamanho que o provedor oferece
+   * @nullable
+   */
+  badgeUrl: string | null;
 }
 
 export type PlayerPosition = (typeof PlayerPosition)[keyof typeof PlayerPosition];
@@ -293,11 +298,11 @@ export interface CreateLeagueDto {
    */
   pickSeconds?: number;
   /**
-   * Contratações de free agency por rodada
-   * @minimum 0
-   * @maximum 10
+   * Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft.
+   * @minimum 15
+   * @maximum 18
    */
-  faAddsPerRound?: number;
+  rosterSize?: number;
 }
 
 export type LeagueSettingsDtoPlayoffFormat =
@@ -317,7 +322,14 @@ export interface LeagueSettingsDto {
   leaguePhaseRounds: number;
   playoffFormat: LeagueSettingsDtoPlayoffFormat;
   pickSeconds: number;
-  faAddsPerRound: number;
+  /**
+   * Jogadores no elenco (11 titulares + reservas) e escolhas por time no draft
+   * @minimum 15
+   * @maximum 18
+   */
+  rosterSize: number;
+  /** Reservas: rosterSize - 11 */
+  benchSize: number;
 }
 
 export interface TeamDto {
@@ -331,7 +343,7 @@ export interface TeamDto {
   /** @nullable */
   ownerName: string | null;
   /**
-   * Posição sorteada no draft
+   * Posição na ordem do draft; preenchida desde o sorteio, que pode ser antes do início
    * @nullable
    */
   draftSlot: number | null;
@@ -422,10 +434,11 @@ export interface UpdateLeagueDto {
    */
   pickSeconds?: number;
   /**
-   * @minimum 0
-   * @maximum 10
+   * Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft.
+   * @minimum 15
+   * @maximum 18
    */
-  faAddsPerRound?: number;
+  rosterSize?: number;
 }
 
 export type ScoringItemDtoPositionsItem =
@@ -485,9 +498,10 @@ export type DraftEventDocDtoEvent =
   (typeof DraftEventDocDtoEvent)[keyof typeof DraftEventDocDtoEvent];
 
 export const DraftEventDocDtoEvent = {
+  draft_order_drawn: 'draft_order_drawn',
   draft_scheduled: 'draft_scheduled',
+  draft_ready_changed: 'draft_ready_changed',
   draft_started: 'draft_started',
-  draft_start_failed: 'draft_start_failed',
   pick_made: 'pick_made',
   auto_draft_changed: 'auto_draft_changed',
   draft_paused: 'draft_paused',
@@ -508,7 +522,7 @@ export interface DraftEventDocDto {
 
 export interface CurrentPickDto {
   pickNo: number;
-  /** Rodada do draft (1 a 18) */
+  /** Rodada do draft (1 ao tamanho do elenco, 15 a 18) */
   round: number;
   teamId: string;
   /**
@@ -527,6 +541,26 @@ export interface DraftOrderItemDto {
   ownerId: string | null;
   /** Escolhe sozinho (modo automático ou abandonado) */
   autoDraft: boolean;
+}
+
+export interface DraftLobbyTeamDto {
+  teamId: string;
+  teamName: string;
+  /** @nullable */
+  ownerId: string | null;
+  /** @nullable */
+  ownerName: string | null;
+  /**
+   * Posição na ordem; nula antes do sorteio
+   * @nullable
+   */
+  draftSlot: number | null;
+  /** Time do comissário */
+  isCommissioner: boolean;
+  /** Marcou "Estou pronto". Só informativo: o draft começa na hora marcada ou pelo comissário, com ou sem todos prontos. */
+  ready: boolean;
+  /** @nullable */
+  readyAt: string | null;
 }
 
 export type DraftPickDtoPosition = (typeof DraftPickDtoPosition)[keyof typeof DraftPickDtoPosition];
@@ -555,10 +589,18 @@ export interface DraftPickDto {
   position: DraftPickDtoPosition;
   /** @nullable */
   clubShortName: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  clubBadgeUrl: string | null;
   madeBy: DraftPickDtoMadeBy;
   pickedAt: string;
 }
 
+/**
+ * not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done
+ */
 export type DraftStateDtoStatus = (typeof DraftStateDtoStatus)[keyof typeof DraftStateDtoStatus];
 
 export const DraftStateDtoStatus = {
@@ -571,16 +613,27 @@ export const DraftStateDtoStatus = {
 
 export interface DraftStateDto {
   leagueId: string;
+  /** not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done */
   status: DraftStateDtoStatus;
-  /** @nullable */
+  /**
+   * Horário marcado pelo comissário. Só informativo: o draft não começa sozinho, só quando o comissário manda (POST .../draft/start).
+   * @nullable
+   */
   scheduledAt: string | null;
+  /** O horário marcado já passou e o draft ainda espera o comissário começar */
+  waitingForCommissioner: boolean;
   /** @nullable */
   startedAt: string | null;
   /** @nullable */
   finishedAt: string | null;
   pickSeconds: number;
+  /**
+   * Escolhas por time = tamanho do elenco da liga
+   * @minimum 15
+   * @maximum 18
+   */
   rosterSize: number;
-  /** times × 18 (0 antes do início) */
+  /** times × rosterSize (0 antes do início) */
   totalPicks: number;
   /** @nullable */
   currentPick: CurrentPickDto | null;
@@ -591,14 +644,21 @@ export interface DraftStateDto {
   pausedRemainingMs: number | null;
   /** Relógio do servidor, para o app corrigir o cronômetro */
   serverNow: string;
-  /** Ordem sorteada; vazia antes do início */
+  /**
+   * Quando a ordem foi sorteada (pelo comissário, ao marcar a data ou no início); nulo = ainda não sorteada
+   * @nullable
+   */
+  orderDrawnAt: string | null;
+  /** Ordem sorteada (slot 1 a N; snake: rodadas pares voltam do N ao 1). Aparece desde o sorteio, antes do início; vazia enquanto não houver sorteio. Time que entra depois do sorteio vai para o fim; não muda depois do início. */
   order: DraftOrderItemDto[];
+  /** Sala de espera: todos os times da liga (mesmo antes do sorteio), na ordem do draft quando houver, com o "Estou pronto". Quem está online não fica no servidor: o app usa Presence do Supabase Realtime no canal draft:{league_id} (track com o teamId). */
+  teams: DraftLobbyTeamDto[];
   picks: DraftPickDto[];
 }
 
 export interface ScheduleDraftDto {
   /**
-   * Quando o draft começa sozinho. null desmarca (o comissário ainda pode iniciar na mão).
+   * Horário combinado para o draft, só informativo: o draft não começa sozinho, quem começa é o comissário. null desmarca.
    * @nullable
    */
   scheduledAt: string | null;
@@ -627,6 +687,11 @@ export interface QueueItemDto {
   position: QueueItemDtoPosition;
   /** @nullable */
   clubShortName: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  clubBadgeUrl: string | null;
 }
 
 export interface DraftQueueDto {
@@ -641,6 +706,11 @@ export interface ReplaceQueueDto {
    * @maxItems 200
    */
   playerIds: string[];
+}
+
+export interface DraftReadyDto {
+  /** true = "Estou pronto"; false desfaz */
+  ready: boolean;
 }
 
 export interface AutoDraftDto {
@@ -701,6 +771,11 @@ export interface LineupPlayerDto {
   position: LineupPlayerDtoPosition;
   /** @nullable */
   clubShortName: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  clubBadgeUrl: string | null;
   status: LineupPlayerDtoStatus;
 }
 
@@ -812,6 +887,11 @@ export interface RoundPlayerDto {
   position: RoundPlayerDtoPosition;
   /** @nullable */
   clubShortName: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  clubBadgeUrl: string | null;
   status: RoundPlayerDtoStatus;
   role: RoundPlayerDtoRole;
   points: number;
@@ -1121,6 +1201,11 @@ export interface ClubDto {
   shortName: string;
   /** @nullable */
   slug: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  badgeUrl: string | null;
 }
 
 export type PlayerDtoPosition = (typeof PlayerDtoPosition)[keyof typeof PlayerDtoPosition];
@@ -1154,12 +1239,22 @@ export interface PlayerDto {
   clubId: string | null;
   /** @nullable */
   clubShortName: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  clubBadgeUrl: string | null;
   gamesPlayed: number;
+  /** Pontos na temporada anterior (critério da escolha automática) */
+  prevSeasonPoints: number;
 }
 
 export interface PlayerPageDto {
   items: PlayerDto[];
+  /** Total que bate com os filtros (não só a página). Peça a próxima página com offset += limit até offset >= total. */
   total: number;
+  limit: number;
+  offset: number;
 }
 
 export type ScoutTypeDtoPositionsItem =
@@ -1278,13 +1373,26 @@ export type InternalResetParams = {
 
 export type SportsPlayersParams = {
   offset?: number;
+  /** Tamanho da página, 1 a 200 */
   limit?: number;
+  /** name (padrão, A-Z); prevSeasonPoints e gamesPlayed do maior para o menor */
+  sort?: SportsPlayersSort;
+  /** Id da liga (só membros): esconde quem já foi escolhido no draft ou está num elenco dela */
+  availableInLeague?: string;
   includeLeft?: SportsPlayersIncludeLeft;
   /** Parte do nome */
   q?: unknown;
   clubId?: string;
   position?: SportsPlayersPosition;
 };
+
+export type SportsPlayersSort = (typeof SportsPlayersSort)[keyof typeof SportsPlayersSort];
+
+export const SportsPlayersSort = {
+  name: 'name',
+  prevSeasonPoints: 'prevSeasonPoints',
+  gamesPlayed: 'gamesPlayed',
+} as const;
 
 export type SportsPlayersIncludeLeft =
   (typeof SportsPlayersIncludeLeft)[keyof typeof SportsPlayersIncludeLeft];
@@ -1562,7 +1670,7 @@ export const teamsRename = (
 };
 
 /**
- * Ordem sorteada, escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_scheduled, draft_started, draft_start_failed, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
+ * Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
  * @summary Estado do draft
  */
 export const draftState = (
@@ -1573,8 +1681,8 @@ export const draftState = (
 };
 
 /**
- * Na hora marcada o servidor começa sozinho e sorteia a ordem. Se a liga não tiver times suficientes, a data é desmarcada e a sala recebe draft_start_failed.
- * @summary Comissário marca, remarca ou desmarca o draft
+ * O horário é só informativo, para todos combinarem: o draft não começa sozinho. Quem começa é o comissário (POST .../draft/start), para ninguém que se atrase sair prejudicado. Depois do horário, o estado do draft traz waitingForCommissioner = true até o comissário começar. Marcar uma data sorteia a ordem, se ela ainda não foi sorteada, para todos verem antes do início (evento draft_order_drawn).
+ * @summary Comissário marca, remarca ou desmarca o horário do draft
  */
 export const draftSchedule = (
   id: string,
@@ -1593,8 +1701,19 @@ export const draftSchedule = (
 };
 
 /**
- * Sorteia a ordem (snake), fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez.
- * @summary Comissário começa o draft agora
+ * Sorteia (ou re-sorteia) a ordem de todos os times. Só antes de o draft começar; depois ela não muda. A ordem aparece em order e orderDrawnAt do estado do draft, em teams[].draftSlot da liga e no evento draft_order_drawn. Time que entrar depois vai para o fim da ordem; time que sair fecha o buraco. Com a ordem sorteada, cada um pode montar a fila de favoritos (PUT /v1/teams/{id}/draft-queue) sabendo quando escolhe.
+ * @summary Comissário sorteia a ordem do draft antes do início
+ */
+export const draftDrawOrder = (
+  id: string,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>({ url: `/v1/leagues/${id}/draft/order`, method: 'POST' }, options);
+};
+
+/**
+ * Usa a ordem já sorteada (ou sorteia agora, se ninguém sorteou), em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).
+ * @summary Comissário começa o draft (o único jeito de começar)
  */
 export const draftStart = (
   id: string,
@@ -1646,7 +1765,7 @@ export const draftResume = (
 };
 
 /**
- * Usada na escolha automática. Jogadores escolhidos por qualquer time saem da fila na hora.
+ * Favoritos em ordem de preferência, usados em toda escolha automática (modo automático ou tempo esgotado). Dá para montar antes do draft começar. Jogadores escolhidos por qualquer time saem da fila na hora.
  * @summary Fila de preferência do draft (só o dono)
  */
 export const draftQueue = (
@@ -1677,7 +1796,27 @@ export const draftReplaceQueue = (
 };
 
 /**
- * Ligado na sua vez, a escolha automática sai em cerca de 1 s. O modo liga sozinho depois de 2 escolhas seguidas por tempo esgotado.
+ * Só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa na hora marcada ou quando o comissário manda, com ou sem todos prontos. Só antes do início. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.
+ * @summary "Estou pronto" na sala de espera do draft (só o dono)
+ */
+export const draftSetReady = (
+  id: string,
+  draftReadyDto: BodyType<DraftReadyDto>,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>(
+    {
+      url: `/v1/teams/${id}/draft-ready`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: draftReadyDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Ligado: na sua vez o servidor escolhe por você em cerca de 1 s, sem esperar o cronômetro. Desligado: você tem pickSeconds para escolher; se o tempo acabar, o servidor escolhe do mesmo jeito (escolha automática por tempo esgotado), e o draft nunca para esperando ninguém. Nos dois casos a escolha automática pega o primeiro da sua fila (draft-queue) que ainda está livre e cabe numa formação; sem fila, o melhor disponível pela pontuação da temporada anterior (lesionado ou suspenso por último). Depois de 2 escolhas seguidas por tempo esgotado o modo liga sozinho, e sai quando você escolhe ou desliga.
  * @summary Liga ou desliga o modo automático
  */
 export const draftSetAutoDraft = (
@@ -1861,7 +2000,8 @@ export const sportsClubs = (options?: SecondParameter<typeof request<ClubDto[]>>
 };
 
 /**
- * @summary Busca jogadores da temporada atual
+ * Paginação por offset: cada resposta traz no máximo limit jogadores (padrão 50, máximo 200) e total = quantos batem com os filtros. Para listar todos, peça de novo com offset += limit até chegar a total (rolagem infinita). Com availableInLeague, saem os jogadores já escolhidos no draft ou em algum elenco daquela liga, e total passa a contar só os disponíveis.
+ * @summary Busca jogadores da temporada atual (paginado)
  */
 export const sportsPlayers = (
   params?: SportsPlayersParams,
@@ -1953,12 +2093,14 @@ export type LeaguesHandoverResult = NonNullable<Awaited<ReturnType<typeof league
 export type TeamsRenameResult = NonNullable<Awaited<ReturnType<typeof teamsRename>>>;
 export type DraftStateResult = NonNullable<Awaited<ReturnType<typeof draftState>>>;
 export type DraftScheduleResult = NonNullable<Awaited<ReturnType<typeof draftSchedule>>>;
+export type DraftDrawOrderResult = NonNullable<Awaited<ReturnType<typeof draftDrawOrder>>>;
 export type DraftStartResult = NonNullable<Awaited<ReturnType<typeof draftStart>>>;
 export type DraftPickResult = NonNullable<Awaited<ReturnType<typeof draftPick>>>;
 export type DraftPauseResult = NonNullable<Awaited<ReturnType<typeof draftPause>>>;
 export type DraftResumeResult = NonNullable<Awaited<ReturnType<typeof draftResume>>>;
 export type DraftQueueResult = NonNullable<Awaited<ReturnType<typeof draftQueue>>>;
 export type DraftReplaceQueueResult = NonNullable<Awaited<ReturnType<typeof draftReplaceQueue>>>;
+export type DraftSetReadyResult = NonNullable<Awaited<ReturnType<typeof draftSetReady>>>;
 export type DraftSetAutoDraftResult = NonNullable<Awaited<ReturnType<typeof draftSetAutoDraft>>>;
 export type LineupGetResult = NonNullable<Awaited<ReturnType<typeof lineupGet>>>;
 export type LineupSaveResult = NonNullable<Awaited<ReturnType<typeof lineupSave>>>;

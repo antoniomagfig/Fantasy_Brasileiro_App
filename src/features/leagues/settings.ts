@@ -12,8 +12,11 @@ export const MIN_PICK_SECONDS = 15;
 export const MAX_PICK_SECONDS = 60;
 export const DEFAULT_PICK_SECONDS = 30;
 export const PICK_SECONDS_STEP = 5;
-export const DEFAULT_FA_ADDS_PER_ROUND = 3;
-export const MAX_FA_ADDS_PER_ROUND = 10;
+export const STARTERS = 11;
+/** Elenco: 11 titulares + 4 a 7 reservas, todos escolhidos no draft. */
+export const MIN_ROSTER_SIZE = 15;
+export const MAX_ROSTER_SIZE = 18;
+export const DEFAULT_ROSTER_SIZE = 18;
 
 export type PlayoffFormat = 'semi' | 'quarters';
 
@@ -23,7 +26,7 @@ export type LeagueSettingsInput = {
   playoffFormat: PlayoffFormat;
   /** null = a primeira rodada ainda aberta (o servidor escolhe). */
   startRound: number | null;
-  faAddsPerRound: number;
+  rosterSize: number;
 };
 
 export const DEFAULT_SETTINGS: LeagueSettingsInput = {
@@ -31,7 +34,7 @@ export const DEFAULT_SETTINGS: LeagueSettingsInput = {
   pickSeconds: DEFAULT_PICK_SECONDS,
   playoffFormat: 'semi',
   startRound: null,
-  faAddsPerRound: DEFAULT_FA_ADDS_PER_ROUND,
+  rosterSize: DEFAULT_ROSTER_SIZE,
 };
 
 /** Fase de liga só ida: N-1 rodadas, ou N quando N é ímpar (folga). */
@@ -67,4 +70,9 @@ export function describeLength(size: number, format: PlayoffFormat): string {
   const bye = size % 2 === 1 ? ' (cada time folga uma)' : '';
   const playoffs = format === 'quarters' ? 'quartas, semifinal e final' : 'semifinal e final';
   return `${phase} rodadas de fase de liga${bye} + ${playoffs}: ${totalRounds(size, format)} rodadas no total.`;
+}
+
+/** "Elenco de 18 (11 titulares + 7 reservas)". */
+export function describeRoster(rosterSize: number): string {
+  return `Elenco de ${rosterSize} (${STARTERS} titulares + ${rosterSize - STARTERS} reservas)`;
 }

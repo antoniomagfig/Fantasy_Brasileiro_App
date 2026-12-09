@@ -14,10 +14,17 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LeagueSettingsForm } from '@/features/leagues/league-settings-form';
-import { describeLength, MIN_TEAMS, type LeagueSettingsInput } from '@/features/leagues/settings';
+import {
+  describeLength,
+  describeRoster,
+  MIN_TEAMS,
+  STARTERS,
+  type LeagueSettingsInput,
+} from '@/features/leagues/settings';
 
 import { formatKickoff } from './format';
 import { useApi } from './use-api';
+import { useNow } from './use-now';
 
 /** A cada quanto a tela pré-draft recarrega (times entrando, draft marcado). */
 const POLL_MS = 10_000;
@@ -110,9 +117,12 @@ function DraftCard({
   const [error, setError] = useState<string | null>(null);
   const [custom, setCustom] = useState('');
   const [showCustom, setShowCustom] = useState(false);
+  const now = useNow(15_000);
   const teamCount = league.teams.length;
   const enoughTeams = teamCount >= MIN_TEAMS;
-  const status = draft?.status ?? (league.status === 'drafting' ? 'live' : 'not_scheduled');
+  const rawStatus = draft?.status ?? (league.status === 'drafting' ? 'live' : 'not_scheduled');
+  // "Marcado" só com horário de verdade.
+  const status = rawStatus === 'scheduled' && !draft?.scheduledAt ? 'not_scheduled' : rawStatus;
   const started = status === 'live' || status === 'paused' || status === 'done';
   const openRoom = () => router.push({ pathname: '/liga/[id]/draft', params: { id: league.id } });
 
@@ -159,10 +169,13 @@ function DraftCard({
         ? 'Os elencos estão montados.'
         : 'Entre na sala para escolher seus jogadores.';
   } else if (status === 'scheduled' && draft?.scheduledAt) {
-    description = `Começa ${formatKickoff(draft.scheduledAt)}. A ordem é sorteada na hora e entra quem estiver na liga.`;
+    description =
+      Date.parse(draft.scheduledAt) <= now
+        ? `Passou do horário marcado (${formatKickoff(draft.scheduledAt)}). Aguardando o comissário iniciar.`
+        : `Marcado para ${formatKickoff(draft.scheduledAt)}. O horário é uma referência: o draft só começa quando o comissário iniciar.`;
   } else if (league.isCommissioner) {
     description = enoughTeams
-      ? 'Marque um horário para todo mundo entrar junto, ou comece agora.'
+      ? 'Marque um horário para combinar com a galera. Você inicia o draft quando todos chegarem.'
       : `O draft precisa de pelo menos ${MIN_TEAMS} times. Mande o convite para a galera.`;
   } else {
     description = 'Espere o comissário marcar ou começar o draft.';
@@ -174,6 +187,16 @@ function DraftCard({
       style={[styles.card, started && { borderColor: theme.primary, borderWidth: 2 }]}>
       <ThemedText type="subtitle">{DRAFT_STATUS[status]}</ThemedText>
       <ThemedText themeColor="textSecondary">{description}</ThemedText>
+
+      {!started ? (
+        <DraftOrderSummary
+          draft={draft}
+          myTeamId={league.teams.find((t) => t.isMine)?.id ?? null}
+          isCommissioner={league.isCommissioner}
+          busy={busy}
+          onDraw={() => void run(() => api.draftDrawOrder(league.id))}
+        />
+      ) : null}
 
       {league.isCommissioner && !started ? (
         <>
@@ -232,12 +255,70 @@ function DraftCard({
           />
         ) : null}
         <Button
-          title={started ? 'Entrar na sala do draft' : 'Abrir sala do draft'}
+          title={started ? 'Entrar na sala do draft' : 'Marcar favoritos'}
           variant={started ? 'primary' : 'secondary'}
           onPress={openRoom}
         />
       </View>
     </ThemedView>
+  );
+}
+
+/** Ordem do draft antes do início: sorteada ou não, e o botão do comissário. */
+function DraftOrderSummary({
+  draft,
+  myTeamId,
+  isCommissioner,
+  busy,
+  onDraw,
+}: {
+  draft: DraftStateDto | null;
+  myTeamId: string | null;
+  isCommissioner: boolean;
+  busy: boolean;
+  onDraw(): void;
+}) {
+  const theme = useTheme();
+  const order = [...(draft?.order ?? [])].sort((a, b) => a.slot - b.slot);
+  const drawn = order.length > 0;
+
+  return (
+    <View style={styles.orderBox}>
+      <ThemedText type="smallBold">Ordem do draft</ThemedText>
+      {drawn ? (
+        <View style={styles.orderList}>
+          {order.map((o) => (
+            <ThemedText key={o.teamId} type={o.teamId === myTeamId ? 'smallBold' : 'small'}>
+              <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                {o.slot}º
+              </ThemedText>{' '}
+              {o.teamName}
+              {o.teamId === myTeamId ? ' (você)' : ''}
+            </ThemedText>
+          ))}
+        </View>
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          {isCommissioner
+            ? 'Ainda não sorteada. Sorteie antes para todo mundo saber quando escolhe; se não, ela é sorteada quando o draft começar.'
+            : 'Ainda não sorteada. O comissário pode sortear antes; se não, ela é sorteada quando o draft começar.'}
+        </ThemedText>
+      )}
+      <ThemedText type="small" themeColor="textSecondary">
+        Enquanto espera, marque seus favoritos na sala do draft: se o seu tempo acabar, a escolha
+        automática pega o primeiro da sua lista que estiver livre.
+      </ThemedText>
+      {isCommissioner ? (
+        <View style={styles.wrap}>
+          <Button
+            title={drawn ? 'Sortear de novo' : 'Sortear a ordem'}
+            variant="secondary"
+            loading={busy}
+            onPress={onDraw}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -447,7 +528,7 @@ function toInput(league: LeagueDto): LeagueSettingsInput {
     pickSeconds: s.pickSeconds,
     playoffFormat: s.playoffFormat,
     startRound: s.startRound,
-    faAddsPerRound: s.faAddsPerRound,
+    rosterSize: s.rosterSize,
   };
 }
 
@@ -522,7 +603,8 @@ function RulesCard({ league, onChanged }: { league: LeagueDto; onChanged(): void
     ['Tempo por escolha', `${s.pickSeconds} s`],
     ['Mata-mata', s.playoffFormat === 'quarters' ? 'Quartas (top 8)' : 'Semifinal (top 4)'],
     ['Rodadas', `da ${s.startRound}ª à ${s.endRound}ª`],
-    ['Contratações por rodada', String(s.faAddsPerRound)],
+    ['Elenco', `${s.rosterSize} (${s.rosterSize - STARTERS} no banco)`],
+    ['Contratações de free agents', 'Sem limite'],
   ];
 
   return (
@@ -542,8 +624,8 @@ function RulesCard({ league, onChanged }: { league: LeagueDto; onChanged(): void
         </View>
       ))}
       <ThemedText type="small" themeColor="textSecondary">
-        {describeLength(s.size, s.playoffFormat)} Elenco de 18 (11 titulares + 7 reservas), todos
-        escolhidos no draft.
+        {describeLength(s.size, s.playoffFormat)} {describeRoster(s.rosterSize)}, todos escolhidos
+        no draft.
       </ThemedText>
     </ThemedView>
   );
@@ -573,6 +655,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  orderBox: { gap: Spacing.one },
+  orderList: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three, rowGap: 2 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

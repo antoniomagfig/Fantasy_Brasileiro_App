@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { DraftStateDto } from '@/api/generated';
+import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -11,18 +12,72 @@ import { draftRound, nextPicksForSlot, pickLabel, slotForPick } from '../rules';
 type OrderBoardProps = {
   draft: DraftStateDto;
   myTeamId: string | null;
+  /** Só para o comissário, antes do início: sorteia (ou sorteia de novo). */
+  onDrawOrder?: () => void;
+  drawing?: boolean;
 };
 
 /**
  * Ordem snake da rodada atual (ímpar vai, par volta), com quem está na vez e
  * quando cada time escolhe de novo.
  */
-export function OrderBoard({ draft, myTeamId }: OrderBoardProps) {
+export function OrderBoard({ draft, myTeamId, onDrawOrder, drawing }: OrderBoardProps) {
   const theme = useTheme();
   const teams = draft.order.length;
+  const started = draft.status !== 'not_scheduled' && draft.status !== 'scheduled';
+  const drawButton = onDrawOrder ? (
+    <Button
+      title={teams === 0 ? 'Sortear a ordem agora' : 'Sortear de novo'}
+      variant={teams === 0 ? 'primary' : 'secondary'}
+      loading={drawing}
+      onPress={onDrawOrder}
+    />
+  ) : null;
+
   if (teams === 0) {
     return (
-      <ThemedText themeColor="textSecondary">A ordem é sorteada quando o draft começa.</ThemedText>
+      <View style={styles.container}>
+        <ThemedText themeColor="textSecondary">
+          A ordem ainda não foi sorteada. O comissário pode sortear antes do draft; se não sortear,
+          ela é sorteada quando o draft começar.
+        </ThemedText>
+        {drawButton}
+      </View>
+    );
+  }
+
+  if (!started) {
+    const sorted = [...draft.order].sort((a, b) => a.slot - b.slot);
+    return (
+      <View style={styles.container}>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Ordem sorteada · cobrinha: na 2ª rodada a ordem volta (o último escolhe de novo).
+        </ThemedText>
+        {sorted.map((o) => {
+          const mine = o.teamId === myTeamId;
+          return (
+            <ThemedView
+              key={o.teamId}
+              type={mine ? 'backgroundSelected' : 'backgroundElement'}
+              style={[styles.row, mine && { borderColor: theme.primary, borderWidth: 2 }]}>
+              <ThemedText type="code" themeColor="textSecondary" style={styles.label}>
+                {o.slot}º
+              </ThemedText>
+              <View style={styles.flex}>
+                <ThemedText type={mine ? 'smallBold' : 'small'}>
+                  {o.teamName}
+                  {mine ? ' (você)' : ''}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Escolhas {o.slot} e {2 * teams - o.slot + 1}
+                  {o.autoDraft ? ' · automático' : ''}
+                </ThemedText>
+              </View>
+            </ThemedView>
+          );
+        })}
+        {drawButton}
+      </View>
     );
   }
 

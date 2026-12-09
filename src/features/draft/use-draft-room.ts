@@ -9,8 +9,9 @@ import { supabase } from '@/lib/supabase';
 /** Eventos do canal draft:{league_id} (veja a descrição do GET do draft no Swagger). */
 const DRAFT_EVENTS = [
   'draft_scheduled',
+  'draft_order_drawn',
+  'draft_ready_changed',
   'draft_started',
-  'draft_start_failed',
   'pick_made',
   'auto_draft_changed',
   'draft_paused',
@@ -28,6 +29,8 @@ type EventPayload = {
   pick?: Omit<DraftPickDto, 'pickedAt'>;
   teamId?: string;
   autoDraft?: boolean;
+  ready?: boolean;
+  readyAt?: string | null;
 };
 
 /** Sem tempo real (sem Supabase ou canal caído), refaz o GET neste intervalo. */
@@ -43,6 +46,8 @@ export type DraftRoom = {
   loading: boolean;
   error: ApiError | null;
   realtime: RealtimeStatus;
+  /** Times com alguém com a sala aberta agora (Presence do Realtime); null = sem como saber. */
+  onlineTeamIds: ReadonlySet<string> | null;
   /** Diferença (ms) entre o relógio do servidor e o do aparelho. */
   clockOffsetMs: number;
   refresh(): Promise<void>;
@@ -64,6 +69,8 @@ export function useDraftRoom(leagueId: string): DraftRoom {
   const [error, setError] = useState<ApiError | null>(null);
   const [realtime, setRealtime] = useState<RealtimeStatus>(supabase ? 'connecting' : 'off');
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
+  const [onlineTeamIds, setOnlineTeamIds] = useState<ReadonlySet<string> | null>(null);
+  const myTeamId = league?.teams.find((t) => t.isMine)?.id ?? null;
 
   /** Última version de evento aplicada; null = ainda não sabemos. */
   const versionRef = useRef<number | null>(null);
@@ -127,7 +134,7 @@ export function useDraftRoom(leagueId: string): DraftRoom {
         event === 'draft_started' ||
         event === 'draft_finished' ||
         event === 'draft_scheduled' ||
-        event === 'draft_start_failed';
+        event === 'draft_order_drawn';
 
       syncClock(payload.serverNow);
       setDraft((prev) => {
@@ -145,6 +152,13 @@ export function useDraftRoom(leagueId: string): DraftRoom {
         if (event === 'auto_draft_changed' && payload.teamId) {
           next.order = next.order.map((o) =>
             o.teamId === payload.teamId ? { ...o, autoDraft: Boolean(payload.autoDraft) } : o,
+          );
+        }
+        if (event === 'draft_ready_changed' && payload.teamId) {
+          next.teams = next.teams.map((t) =>
+            t.teamId === payload.teamId
+              ? { ...t, ready: Boolean(payload.ready), readyAt: payload.readyAt ?? null }
+              : t,
           );
         }
         return next;
@@ -173,7 +187,14 @@ export function useDraftRoom(leagueId: string): DraftRoom {
       // Canal privado: o Realtime confere o JWT do usuário (membro da liga).
       await client.realtime.setAuth().catch(() => undefined);
       if (cancelled) return;
-      channel = client.channel(`draft:${leagueId}`, { config: { private: true } });
+      channel = client.channel(`draft:${leagueId}`, {
+        config: { private: true, presence: { key: myTeamId ?? 'visitante' } },
+      });
+      const ch = channel;
+      ch.on('presence', { event: 'sync' }, () => {
+        const ids = Object.keys(ch.presenceState()).filter((k) => k !== 'visitante');
+        setOnlineTeamIds(new Set(ids));
+      });
       for (const event of DRAFT_EVENTS) {
         channel.on('broadcast', { event }, (message: { payload?: EventPayload }) =>
           onEvent(event, message.payload ?? {}),
@@ -183,6 +204,8 @@ export function useDraftRoom(leagueId: string): DraftRoom {
         if (cancelled) return;
         if (status === 'SUBSCRIBED') {
           setRealtime('on');
+          // Aparece como online para os outros. Sem permissão, só não aparece.
+          if (myTeamId) void ch.track({ teamId: myTeamId }).catch(() => undefined);
           // Pode ter perdido eventos enquanto conectava.
           versionRef.current = null;
           void refresh();
@@ -197,8 +220,9 @@ export function useDraftRoom(leagueId: string): DraftRoom {
     return () => {
       cancelled = true;
       if (channel) void client.removeChannel(channel);
+      setOnlineTeamIds(null);
     };
-  }, [leagueId, onEvent, refresh]);
+  }, [leagueId, myTeamId, onEvent, refresh]);
 
   // GET periódico: rápido sem tempo real, lento com ele. Só com o draft em aberto.
   const status = draft?.status;
@@ -233,6 +257,7 @@ export function useDraftRoom(leagueId: string): DraftRoom {
     loading,
     error,
     realtime,
+    onlineTeamIds,
     clockOffsetMs,
     refresh,
     applyPick,

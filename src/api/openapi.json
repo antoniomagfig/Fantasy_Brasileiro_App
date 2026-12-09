@@ -1118,7 +1118,7 @@
     },
     "/v1/leagues/{id}/draft": {
       "get": {
-        "description": "Ordem sorteada, escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_scheduled, draft_started, draft_start_failed, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
+        "description": "Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
         "operationId": "DraftController_state",
         "parameters": [
           {
@@ -1173,7 +1173,7 @@
         ]
       },
       "put": {
-        "description": "Na hora marcada o servidor começa sozinho e sorteia a ordem. Se a liga não tiver times suficientes, a data é desmarcada e a sala recebe draft_start_failed.",
+        "description": "O horário é só informativo, para todos combinarem: o draft não começa sozinho. Quem começa é o comissário (POST .../draft/start), para ninguém que se atrase sair prejudicado. Depois do horário, o estado do draft traz waitingForCommissioner = true até o comissário começar. Marcar uma data sorteia a ordem, se ela ainda não foi sorteada, para todos verem antes do início (evento draft_order_drawn).",
         "operationId": "DraftController_schedule",
         "parameters": [
           {
@@ -1262,7 +1262,84 @@
             "bearer": []
           }
         ],
-        "summary": "Comissário marca, remarca ou desmarca o draft",
+        "summary": "Comissário marca, remarca ou desmarca o horário do draft",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/draft/order": {
+      "post": {
+        "description": "Sorteia (ou re-sorteia) a ordem de todos os times. Só antes de o draft começar; depois ela não muda. A ordem aparece em order e orderDrawnAt do estado do draft, em teams[].draftSlot da liga e no evento draft_order_drawn. Time que entrar depois vai para o fim da ordem; time que sair fecha o buraco. Com a ordem sorteada, cada um pode montar a fila de favoritos (PUT /v1/teams/{id}/draft-queue) sabendo quando escolhe.",
+        "operationId": "DraftController_drawOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_ALREADY_STARTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário sorteia a ordem do draft antes do início",
         "tags": [
           "draft"
         ]
@@ -1270,7 +1347,7 @@
     },
     "/v1/leagues/{id}/draft/start": {
       "post": {
-        "description": "Sorteia a ordem (snake), fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez.",
+        "description": "Usa a ordem já sorteada (ou sorteia agora, se ninguém sorteou), em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).",
         "operationId": "DraftController_start",
         "parameters": [
           {
@@ -1339,7 +1416,7 @@
             "bearer": []
           }
         ],
-        "summary": "Comissário começa o draft agora",
+        "summary": "Comissário começa o draft (o único jeito de começar)",
         "tags": [
           "draft"
         ]
@@ -1588,7 +1665,7 @@
     },
     "/v1/teams/{id}/draft-queue": {
       "get": {
-        "description": "Usada na escolha automática. Jogadores escolhidos por qualquer time saem da fila na hora.",
+        "description": "Favoritos em ordem de preferência, usados em toda escolha automática (modo automático ou tempo esgotado). Dá para montar antes do draft começar. Jogadores escolhidos por qualquer time saem da fila na hora.",
         "operationId": "DraftTeamsController_queue",
         "parameters": [
           {
@@ -1748,9 +1825,96 @@
         ]
       }
     },
+    "/v1/teams/{id}/draft-ready": {
+      "put": {
+        "description": "Só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa na hora marcada ou quando o comissário manda, com ou sem todos prontos. Só antes do início. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.",
+        "operationId": "DraftTeamsController_setReady",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftReadyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o dono do time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_ALREADY_STARTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "\"Estou pronto\" na sala de espera do draft (só o dono)",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
     "/v1/teams/{id}/auto-draft": {
       "patch": {
-        "description": "Ligado na sua vez, a escolha automática sai em cerca de 1 s. O modo liga sozinho depois de 2 escolhas seguidas por tempo esgotado.",
+        "description": "Ligado: na sua vez o servidor escolhe por você em cerca de 1 s, sem esperar o cronômetro. Desligado: você tem pickSeconds para escolher; se o tempo acabar, o servidor escolhe do mesmo jeito (escolha automática por tempo esgotado), e o draft nunca para esperando ninguém. Nos dois casos a escolha automática pega o primeiro da sua fila (draft-queue) que ainda está livre e cabe numa formação; sem fila, o melhor disponível pela pontuação da temporada anterior (lesionado ou suspenso por último). Depois de 2 escolhas seguidas por tempo esgotado o modo liga sozinho, e sai quando você escolhe ou desliga.",
         "operationId": "DraftTeamsController_setAutoDraft",
         "parameters": [
           {
@@ -2627,6 +2791,7 @@
     },
     "/v1/players": {
       "get": {
+        "description": "Paginação por offset: cada resposta traz no máximo limit jogadores (padrão 50, máximo 200) e total = quantos batem com os filtros. Para listar todos, peça de novo com offset += limit até chegar a total (rolagem infinita). Com availableInLeague, saem os jogadores já escolhidos no draft ou em algum elenco daquela liga, e total passa a contar só os disponíveis.",
         "operationId": "SportsController_players",
         "parameters": [
           {
@@ -2642,9 +2807,33 @@
             "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Tamanho da página, 1 a 200",
             "schema": {
               "example": 50,
               "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "name (padrão, A-Z); prevSeasonPoints e gamesPlayed do maior para o menor",
+            "schema": {
+              "enum": [
+                "name",
+                "prevSeasonPoints",
+                "gamesPlayed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "availableInLeague",
+            "required": false,
+            "in": "query",
+            "description": "Id da liga (só membros): esconde quem já foi escolhido no draft ou está num elenco dela",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -2717,7 +2906,7 @@
             "bearer": []
           }
         ],
-        "summary": "Busca jogadores da temporada atual",
+        "summary": "Busca jogadores da temporada atual (paginado)",
         "tags": [
           "sports"
         ]
@@ -3036,13 +3225,20 @@
           "slug": {
             "type": "string",
             "example": "flamengo"
+          },
+          "badgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://s3.glbimg.com/v1/AUTH_58d78b787ec34892b5aaa0c7a146155f/cartola_svg_119/escudo/30/04/38/0012c4f4e0-c3c8-4f1b-b4e7-ef0d3b0e5c3020230830043800",
+            "description": "Escudo do clube, o maior tamanho que o provedor oferece"
           }
         },
         "required": [
           "id",
           "name",
           "abbreviation",
-          "slug"
+          "slug",
+          "badgeUrl"
         ]
       },
       "Player": {
@@ -3487,12 +3683,12 @@
             "maximum": 60,
             "default": 30
           },
-          "faAddsPerRound": {
+          "rosterSize": {
             "type": "number",
-            "minimum": 0,
-            "maximum": 10,
-            "default": 3,
-            "description": "Contratações de free agency por rodada"
+            "minimum": 15,
+            "maximum": 18,
+            "default": 18,
+            "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
           }
         },
         "required": [
@@ -3532,9 +3728,17 @@
             "type": "number",
             "example": 30
           },
-          "faAddsPerRound": {
+          "rosterSize": {
             "type": "number",
-            "example": 3
+            "minimum": 15,
+            "maximum": 18,
+            "example": 18,
+            "description": "Jogadores no elenco (11 titulares + reservas) e escolhas por time no draft"
+          },
+          "benchSize": {
+            "type": "number",
+            "example": 7,
+            "description": "Reservas: rosterSize - 11"
           }
         },
         "required": [
@@ -3544,7 +3748,8 @@
           "leaguePhaseRounds",
           "playoffFormat",
           "pickSeconds",
-          "faAddsPerRound"
+          "rosterSize",
+          "benchSize"
         ]
       },
       "TeamDto": {
@@ -3572,7 +3777,7 @@
           "draftSlot": {
             "type": "number",
             "nullable": true,
-            "description": "Posição sorteada no draft"
+            "description": "Posição na ordem do draft; preenchida desde o sorteio, que pode ser antes do início"
           },
           "isMine": {
             "type": "boolean",
@@ -3742,10 +3947,11 @@
             "minimum": 15,
             "maximum": 60
           },
-          "faAddsPerRound": {
+          "rosterSize": {
             "type": "number",
-            "minimum": 0,
-            "maximum": 10
+            "minimum": 15,
+            "maximum": 18,
+            "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
           }
         }
       },
@@ -3879,9 +4085,10 @@
           "event": {
             "type": "string",
             "enum": [
+              "draft_order_drawn",
               "draft_scheduled",
+              "draft_ready_changed",
               "draft_started",
-              "draft_start_failed",
               "pick_made",
               "auto_draft_changed",
               "draft_paused",
@@ -3908,7 +4115,7 @@
           "round": {
             "type": "number",
             "example": 2,
-            "description": "Rodada do draft (1 a 18)"
+            "description": "Rodada do draft (1 ao tamanho do elenco, 15 a 18)"
           },
           "teamId": {
             "type": "string",
@@ -3962,6 +4169,57 @@
           "autoDraft"
         ]
       },
+      "DraftLobbyTeamDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "Os Boleiros"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Antonio"
+          },
+          "draftSlot": {
+            "type": "number",
+            "nullable": true,
+            "description": "Posição na ordem; nula antes do sorteio"
+          },
+          "isCommissioner": {
+            "type": "boolean",
+            "description": "Time do comissário"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Marcou \"Estou pronto\". Só informativo: o draft começa na hora marcada ou pelo comissário, com ou sem todos prontos."
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "teamId",
+          "teamName",
+          "ownerId",
+          "ownerName",
+          "draftSlot",
+          "isCommissioner",
+          "ready",
+          "readyAt"
+        ]
+      },
       "DraftPickDto": {
         "type": "object",
         "properties": {
@@ -4000,6 +4258,11 @@
             "nullable": true,
             "example": "FLA"
           },
+          "clubBadgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Escudo do clube (URL do provedor; só para desenvolvimento)"
+          },
           "madeBy": {
             "type": "string",
             "enum": [
@@ -4020,6 +4283,7 @@
           "playerName",
           "position",
           "clubShortName",
+          "clubBadgeUrl",
           "madeBy",
           "pickedAt"
         ]
@@ -4039,12 +4303,18 @@
               "live",
               "paused",
               "done"
-            ]
+            ],
+            "description": "not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done"
           },
           "scheduledAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "Horário marcado pelo comissário. Só informativo: o draft não começa sozinho, só quando o comissário manda (POST .../draft/start)."
+          },
+          "waitingForCommissioner": {
+            "type": "boolean",
+            "description": "O horário marcado já passou e o draft ainda espera o comissário começar"
           },
           "startedAt": {
             "type": "string",
@@ -4062,12 +4332,15 @@
           },
           "rosterSize": {
             "type": "number",
-            "example": 18
+            "example": 18,
+            "minimum": 15,
+            "maximum": 18,
+            "description": "Escolhas por time = tamanho do elenco da liga"
           },
           "totalPicks": {
             "type": "number",
             "example": 180,
-            "description": "times × 18 (0 antes do início)"
+            "description": "times × rosterSize (0 antes do início)"
           },
           "currentPick": {
             "nullable": true,
@@ -4088,11 +4361,24 @@
             "format": "date-time",
             "description": "Relógio do servidor, para o app corrigir o cronômetro"
           },
+          "orderDrawnAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Quando a ordem foi sorteada (pelo comissário, ao marcar a data ou no início); nulo = ainda não sorteada"
+          },
           "order": {
-            "description": "Ordem sorteada; vazia antes do início",
+            "description": "Ordem sorteada (slot 1 a N; snake: rodadas pares voltam do N ao 1). Aparece desde o sorteio, antes do início; vazia enquanto não houver sorteio. Time que entra depois do sorteio vai para o fim; não muda depois do início.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DraftOrderItemDto"
+            }
+          },
+          "teams": {
+            "description": "Sala de espera: todos os times da liga (mesmo antes do sorteio), na ordem do draft quando houver, com o \"Estou pronto\". Quem está online não fica no servidor: o app usa Presence do Supabase Realtime no canal draft:{league_id} (track com o teamId).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftLobbyTeamDto"
             }
           },
           "picks": {
@@ -4106,6 +4392,7 @@
           "leagueId",
           "status",
           "scheduledAt",
+          "waitingForCommissioner",
           "startedAt",
           "finishedAt",
           "pickSeconds",
@@ -4114,7 +4401,9 @@
           "currentPick",
           "pausedRemainingMs",
           "serverNow",
+          "orderDrawnAt",
           "order",
+          "teams",
           "picks"
         ]
       },
@@ -4126,7 +4415,7 @@
             "format": "date-time",
             "nullable": true,
             "example": "2026-12-20T20:00:00-03:00",
-            "description": "Quando o draft começa sozinho. null desmarca (o comissário ainda pode iniciar na mão)."
+            "description": "Horário combinado para o draft, só informativo: o draft não começa sozinho, quem começa é o comissário. null desmarca."
           }
         },
         "required": [
@@ -4180,6 +4469,11 @@
             "type": "string",
             "nullable": true,
             "example": "FLA"
+          },
+          "clubBadgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Escudo do clube (URL do provedor; só para desenvolvimento)"
           }
         },
         "required": [
@@ -4187,7 +4481,8 @@
           "playerId",
           "name",
           "position",
-          "clubShortName"
+          "clubShortName",
+          "clubBadgeUrl"
         ]
       },
       "DraftQueueDto": {
@@ -4228,6 +4523,18 @@
         },
         "required": [
           "playerIds"
+        ]
+      },
+      "DraftReadyDto": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "description": "true = \"Estou pronto\"; false desfaz"
+          }
+        },
+        "required": [
+          "ready"
         ]
       },
       "AutoDraftDto": {
@@ -4314,6 +4621,11 @@
             "nullable": true,
             "example": "FLA"
           },
+          "clubBadgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Escudo do clube (URL do provedor; só para desenvolvimento)"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4330,6 +4642,7 @@
           "name",
           "position",
           "clubShortName",
+          "clubBadgeUrl",
           "status"
         ]
       },
@@ -4489,6 +4802,11 @@
             "nullable": true,
             "example": "FLA"
           },
+          "clubBadgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Escudo do clube (URL do provedor; só para desenvolvimento)"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4530,6 +4848,7 @@
           "name",
           "position",
           "clubShortName",
+          "clubBadgeUrl",
           "status",
           "role",
           "points",
@@ -5112,13 +5431,19 @@
             "type": "string",
             "nullable": true,
             "example": "flamengo"
+          },
+          "badgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Escudo do clube (URL do provedor; só para desenvolvimento)"
           }
         },
         "required": [
           "id",
           "name",
           "shortName",
-          "slug"
+          "slug",
+          "badgeUrl"
         ]
       },
       "PlayerDto": {
@@ -5166,9 +5491,19 @@
             "nullable": true,
             "example": "FLA"
           },
+          "clubBadgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Escudo do clube (URL do provedor; só para desenvolvimento)"
+          },
           "gamesPlayed": {
             "type": "number",
             "example": 30
+          },
+          "prevSeasonPoints": {
+            "type": "number",
+            "example": 182.4,
+            "description": "Pontos na temporada anterior (critério da escolha automática)"
           }
         },
         "required": [
@@ -5179,7 +5514,9 @@
           "status",
           "clubId",
           "clubShortName",
-          "gamesPlayed"
+          "clubBadgeUrl",
+          "gamesPlayed",
+          "prevSeasonPoints"
         ]
       },
       "PlayerPageDto": {
@@ -5193,12 +5530,23 @@
           },
           "total": {
             "type": "number",
-            "example": 812
+            "example": 812,
+            "description": "Total que bate com os filtros (não só a página). Peça a próxima página com offset += limit até offset >= total."
+          },
+          "limit": {
+            "type": "number",
+            "example": 50
+          },
+          "offset": {
+            "type": "number",
+            "example": 0
           }
         },
         "required": [
           "items",
-          "total"
+          "total",
+          "limit",
+          "offset"
         ]
       },
       "ScoutTypeDto": {

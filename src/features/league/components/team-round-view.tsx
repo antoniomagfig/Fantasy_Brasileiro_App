@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { RoundPlayerDto, TeamRoundDto } from '@/api/generated';
+import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -104,6 +105,7 @@ function PlayerLine({ player, replaced }: { player: RoundPlayerDto; replaced?: s
       <ThemedText type="smallBold" style={styles.pos}>
         {player.position}
       </ThemedText>
+      <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={22} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {player.name}

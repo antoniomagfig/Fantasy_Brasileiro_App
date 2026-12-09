@@ -9,12 +9,14 @@ import {
   canHaveQuarters,
   describeLength,
   latestStartRound,
-  MAX_FA_ADDS_PER_ROUND,
   MAX_PICK_SECONDS,
+  MAX_ROSTER_SIZE,
   MAX_TEAMS,
   MIN_PICK_SECONDS,
+  MIN_ROSTER_SIZE,
   MIN_TEAMS,
   normalizeSettings,
+  STARTERS,
   PICK_SECONDS_STEP,
   type LeagueSettingsInput,
 } from './settings';
@@ -29,7 +31,7 @@ type Props = {
   disabled?: boolean;
 };
 
-/** Opções do comissário: tamanho, tempo por escolha, mata-mata, rodada de início e contratações. */
+/** Opções do comissário: times, elenco, tempo por escolha, mata-mata e rodada de início. */
 export function LeagueSettingsForm({ value, onChange, nextRound, minSize, disabled }: Props) {
   const set = (patch: Partial<LeagueSettingsInput>) =>
     onChange(normalizeSettings({ ...value, ...patch }));
@@ -49,6 +51,15 @@ export function LeagueSettingsForm({ value, onChange, nextRound, minSize, disabl
         max={MAX_TEAMS}
         disabled={disabled}
         onChange={(size) => set({ size })}
+      />
+      <Stepper
+        label="Jogadores por elenco"
+        hint={`${STARTERS} titulares + ${value.rosterSize - STARTERS} no banco, todos escolhidos no draft. Free agents depois do draft são ilimitados.`}
+        value={value.rosterSize}
+        min={MIN_ROSTER_SIZE}
+        max={MAX_ROSTER_SIZE}
+        disabled={disabled}
+        onChange={(rosterSize) => set({ rosterSize })}
       />
       <Stepper
         label="Tempo por escolha no draft"
@@ -98,15 +109,6 @@ export function LeagueSettingsForm({ value, onChange, nextRound, minSize, disabl
         format={(r) => `${r}ª`}
         disabled={disabled}
         onChange={(startRound) => set({ startRound })}
-      />
-      <Stepper
-        label="Contratações por rodada"
-        hint="Limite de free agents por time a cada rodada."
-        value={value.faAddsPerRound}
-        min={0}
-        max={MAX_FA_ADDS_PER_ROUND}
-        disabled={disabled}
-        onChange={(faAddsPerRound) => set({ faAddsPerRound })}
       />
     </View>
   );

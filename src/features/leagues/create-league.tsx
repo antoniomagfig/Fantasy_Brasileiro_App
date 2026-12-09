@@ -63,7 +63,7 @@ export function CreateLeague() {
         size: settings.size,
         pickSeconds: settings.pickSeconds,
         playoffFormat: settings.playoffFormat,
-        faAddsPerRound: settings.faAddsPerRound,
+        rosterSize: settings.rosterSize,
         ...(settings.startRound === null ? {} : { startRound: settings.startRound }),
       });
       router.replace({ pathname: '/liga/[id]', params: { id: league.id } });
