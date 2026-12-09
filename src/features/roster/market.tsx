@@ -9,8 +9,15 @@ import { FreeAgency } from './free-agency';
 import { Trades } from './trades';
 
 /** Aba Free agency: jogadores livres e trocas da liga escolhida. */
-export function Market({ league }: { league: MyLeagueDto }) {
-  const [tab, setTab] = useState<'fa' | 'trades'>('fa');
+export function Market({
+  league,
+  initialTab = 'fa',
+}: {
+  league: MyLeagueDto;
+  /** Aba que abre primeiro (a notificação de troca abre em Trocas). */
+  initialTab?: 'fa' | 'trades';
+}) {
+  const [tab, setTab] = useState<'fa' | 'trades'>(initialTab);
   return (
     <View style={styles.gap}>
       <View style={styles.tabs}>

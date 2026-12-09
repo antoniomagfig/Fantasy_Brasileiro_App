@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
+import { unregisterPush } from '@/features/notifications/push';
 import {
   callbackErrorMessage,
   isRecoveryCallback,
@@ -159,6 +160,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         setDevMode(false);
         if (supabase) {
+          // Antes do signOut: a rota precisa do login. Nunca lança.
+          if (session) await unregisterPush();
           const { error } = await supabase.auth.signOut();
           if (error) throw error;
         }
