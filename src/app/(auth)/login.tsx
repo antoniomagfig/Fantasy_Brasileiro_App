@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
@@ -88,6 +89,19 @@ export default function LoginScreen() {
             textContentType={mode === 'signIn' ? 'password' : 'newPassword'}
             onSubmitEditing={submit}
           />
+          {mode === 'signIn' && (
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              style={styles.forgot}
+              onPress={() =>
+                router.push({ pathname: '/esqueci-senha', params: { email: email.trim() } })
+              }>
+              <ThemedText type="small" themeColor="primary">
+                Esqueci minha senha
+              </ThemedText>
+            </Pressable>
+          )}
 
           {message && (
             <ThemedText type="small" themeColor={message.kind === 'error' ? 'danger' : 'primary'}>
@@ -135,5 +149,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   header: { gap: Spacing.one, marginBottom: Spacing.two },
+  forgot: { alignSelf: 'flex-end' },
   notice: { padding: Spacing.three, borderRadius: Radius.medium, gap: Spacing.one },
 });
