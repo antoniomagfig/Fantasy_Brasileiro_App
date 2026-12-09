@@ -598,6 +598,9 @@ export interface DraftPickDto {
   pickedAt: string;
 }
 
+/**
+ * not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done
+ */
 export type DraftStateDtoStatus = (typeof DraftStateDtoStatus)[keyof typeof DraftStateDtoStatus];
 
 export const DraftStateDtoStatus = {
@@ -610,6 +613,7 @@ export const DraftStateDtoStatus = {
 
 export interface DraftStateDto {
   leagueId: string;
+  /** not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done */
   status: DraftStateDtoStatus;
   /**
    * Horário marcado pelo comissário. Só informativo: o draft não começa sozinho, só quando o comissário manda (POST .../draft/start).

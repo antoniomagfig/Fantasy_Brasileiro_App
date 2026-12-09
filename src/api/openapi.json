@@ -4303,7 +4303,8 @@
               "live",
               "paused",
               "done"
-            ]
+            ],
+            "description": "not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done"
           },
           "scheduledAt": {
             "type": "string",
