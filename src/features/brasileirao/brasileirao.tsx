@@ -5,9 +5,10 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { api } from '@/api/client';
 import type { BrasileiraoMatchDto, ClubStandingDto, TopPlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ClubBadge } from '@/components/club-badge';
 import { EmptyState } from '@/components/empty-state';
+import { ChevronIcons, IconButton } from '@/components/icon-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -23,15 +24,14 @@ export function Brasileirao() {
   const [view, setView] = useState<Section>('rodada');
   return (
     <View style={styles.gap}>
-      <View style={styles.tabs}>
-        <Chip grow label="Rodada" selected={view === 'rodada'} onPress={() => setView('rodada')} />
-        <Chip
-          grow
-          label="Classificação"
-          selected={view === 'classificacao'}
-          onPress={() => setView('classificacao')}
-        />
-      </View>
+      <SegmentedControl
+        options={[
+          { value: 'rodada', label: 'Rodada' },
+          { value: 'classificacao', label: 'Classificação' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
       {view === 'rodada' ? <RoundView /> : <ClubTable />}
     </View>
   );
@@ -64,9 +64,9 @@ function RoundView() {
   return (
     <View style={styles.gap}>
       <View style={styles.roundNav}>
-        <Button
-          title="‹"
-          variant="secondary"
+        <IconButton
+          icon={ChevronIcons.left}
+          accessibilityLabel="Rodada anterior"
           disabled={r.number <= 1}
           onPress={() => setNumber(r.number - 1)}
         />
@@ -76,9 +76,9 @@ function RoundView() {
             {ROUND_STATUS[r.status] ?? r.status}
           </ThemedText>
         </View>
-        <Button
-          title="›"
-          variant="secondary"
+        <IconButton
+          icon={ChevronIcons.right}
+          accessibilityLabel="Próxima rodada"
           disabled={r.number >= r.lastRound}
           onPress={() => setNumber(r.number + 1)}
         />
@@ -303,7 +303,6 @@ const styles = StyleSheet.create({
   gap: { gap: Spacing.three },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  tabs: { flexDirection: 'row', gap: Spacing.two },
   card: { borderRadius: Radius.medium, overflow: 'hidden' },
   roundNav: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   roundTitle: { flex: 1, alignItems: 'center' },

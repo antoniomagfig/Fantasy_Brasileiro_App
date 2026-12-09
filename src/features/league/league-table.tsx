@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { LeagueDto } from '@/api/generated';
-import { Chip } from '@/components/chip';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Spacing } from '@/constants/theme';
 
 import { Playoffs } from './playoffs';
@@ -33,18 +33,14 @@ export function LeagueTable({
 
   return (
     <View style={styles.gap}>
-      <View style={styles.chips}>
-        <Chip
-          label="Classificação"
-          selected={view === 'classificacao'}
-          onPress={() => setView('classificacao')}
-        />
-        <Chip
-          label="Mata-mata"
-          selected={view === 'mata-mata'}
-          onPress={() => setView('mata-mata')}
-        />
-      </View>
+      <SegmentedControl
+        options={[
+          { value: 'classificacao', label: 'Classificação' },
+          { value: 'mata-mata', label: 'Mata-mata' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
       {view === 'classificacao' ? (
         <Standings
           leagueId={leagueId}
@@ -60,5 +56,4 @@ export function LeagueTable({
 
 const styles = StyleSheet.create({
   gap: { gap: Spacing.three },
-  chips: { flexDirection: 'row', gap: Spacing.two },
 });

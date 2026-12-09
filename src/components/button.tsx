@@ -21,18 +21,22 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const isPrimary = variant === 'primary';
-  const textColor = isPrimary ? theme.onPrimary : theme.primary;
+  const inactive = Boolean(disabled || loading);
+  // Desativado fica cinza, para não parecer um botão verde apertável.
+  const textColor = disabled ? theme.textSecondary : isPrimary ? theme.onPrimary : theme.primary;
+  const look = isPrimary
+    ? { backgroundColor: disabled ? theme.backgroundSelected : theme.primary }
+    : { borderColor: disabled ? theme.border : theme.primary, borderWidth: 1 };
 
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
       style={(state) => [
         styles.base,
-        isPrimary
-          ? { backgroundColor: theme.primary }
-          : { borderColor: theme.primary, borderWidth: 1 },
-        (state.pressed || disabled) && styles.dimmed,
+        look,
+        state.pressed && styles.pressed,
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
@@ -55,5 +59,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dimmed: { opacity: 0.6 },
+  pressed: { opacity: 0.75 },
 });
