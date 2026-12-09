@@ -4,13 +4,13 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } 
 import { api, toApiError } from '@/api/client';
 import type { DraftStateDto, PlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { Chip } from './components/chip';
 import { ClockHeader } from './components/clock-header';
 import { OrderBoard } from './components/order-board';
 import { PickFeed } from './components/pick-feed';

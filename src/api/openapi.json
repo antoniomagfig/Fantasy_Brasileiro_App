@@ -1835,6 +1835,556 @@
         ]
       }
     },
+    "/v1/teams/{id}/lineup": {
+      "get": {
+        "description": "Escalação persistente (vale até o dono mudar), formação, lineupVersion e se dá para editar agora. Qualquer membro da liga vê.",
+        "operationId": "LineupController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Time não existe ou o usuário não é membro da liga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Escalação do time",
+        "tags": [
+          "lineup"
+        ]
+      },
+      "put": {
+        "description": "Formação do Cartola e 11 titulares do elenco; o resto vira banco. Só antes da trava da próxima rodada (início do primeiro jogo) e com nenhuma rodada em andamento. Time eliminado não mexe.",
+        "operationId": "LineupController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLineupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION ou INVALID_LINEUP (details lista os problemas)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o dono",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Time não existe ou o usuário não é membro da liga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ROUND_LOCKED, LINEUP_VERSION_CONFLICT, LEAGUE_NOT_ACTIVE ou TEAM_FROZEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dono grava a escalação",
+        "tags": [
+          "lineup"
+        ]
+      }
+    },
+    "/v1/teams/{id}/rounds/{number}": {
+      "get": {
+        "description": "Escalação congelada na trava, pontos por jogador e substituições automáticas (no fechamento).",
+        "operationId": "LineupController_round",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamRoundDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Time não existe ou o usuário não é membro da liga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rodada do time",
+        "tags": [
+          "lineup"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/schedule": {
+      "get": {
+        "description": "Todos os confrontos (só ida, gerados no fim do draft), com folga quando o número de times é ímpar.",
+        "operationId": "CompetitionController_schedule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MatchupDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tabela da fase de liga",
+        "tags": [
+          "competition"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/matchups": {
+      "get": {
+        "description": "Placar parcial (live) ou final. Sem round, a rodada em andamento da liga, senão a próxima. Realtime: round_locked e round_closed no canal privado league:{league_id}; scores_updated (placar parcial ou final dos confrontos) no canal live:{league_id}. Só membros da liga escutam.",
+        "operationId": "CompetitionController_matchups",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "round",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MatchupDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confrontos de uma rodada",
+        "tags": [
+          "competition"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/standings": {
+      "get": {
+        "description": "Critérios: pontos (3 por vitória; empate e derrota 0), pontos fantasy, confronto direto entre os empatados e sorteio fixo da liga. Folga não conta.",
+        "operationId": "CompetitionController_standings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StandingDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Classificação",
+        "tags": [
+          "competition"
+        ]
+      }
+    },
+    "/v1/matchups/{id}": {
+      "get": {
+        "description": "Os dois times lado a lado com a escalação congelada e os pontos de cada jogador (null antes da trava).",
+        "operationId": "MatchupsController_matchup",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchupDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confronto jogador por jogador",
+        "tags": [
+          "competition"
+        ]
+      }
+    },
+    "/v1/internal/rounds/tick": {
+      "post": {
+        "description": "Trava as rodadas com locks_at vencido, fecha as que terminaram e consolida (settled) as que passaram da janela de correção. O relógio faz isso sozinho a cada ROUNDS_CLOCK_MS.",
+        "operationId": "InternalRoundsController_tick",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundsTickResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Roda agora o ciclo das rodadas",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/v1/internal/rounds/{number}/recompute": {
+      "post": {
+        "description": "Em todas as ligas com confronto na rodada da temporada atual. Fecha a rodada se todos os jogos não adiados terminaram. Rodada ainda não travada ou já consolidada não muda.",
+        "operationId": "InternalRoundsController_recompute",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundProcessResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recalcula pontos, confrontos e classificação de uma rodada",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/v1/seasons/current": {
       "get": {
         "operationId": "SportsController_currentSeason",
@@ -2179,12 +2729,72 @@
           "internal"
         ]
       }
+    },
+    "/v1/internal/ingest/rounds": {
+      "post": {
+        "description": "Uma rodada de cada vez, cada uma com transações curtas, com log de progresso no servidor. Idempotente: rodadas que falharem voltam em `failed` e podem ser importadas de novo. Sem `to`, vai até a rodada atual do provedor. As 38 rodadas levam um ou dois minutos; se o cliente HTTP desistir antes, a importação continua no servidor (ou use `npm run sync:rounds`, que chama rodada a rodada).",
+        "operationId": "InternalController_rounds",
+        "parameters": [
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 38,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundsSyncResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importa jogos e scouts de um intervalo de rodadas",
+        "tags": [
+          "internal"
+        ]
+      }
     }
   },
   "info": {
     "title": "Fantasy Brasileirão API",
     "description": "API do fantasy com draft do Brasileirão",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "contact": {}
   },
   "tags": [],
@@ -2484,6 +3094,11 @@
               "PLAYER_TAKEN",
               "PLAYER_NOT_AVAILABLE",
               "FORMATION_IMPOSSIBLE",
+              "INVALID_LINEUP",
+              "LINEUP_VERSION_CONFLICT",
+              "ROUND_LOCKED",
+              "LEAGUE_NOT_ACTIVE",
+              "TEAM_FROZEN",
               "INTERNAL"
             ],
             "example": "LEAGUE_FULL"
@@ -3464,6 +4079,605 @@
           "autoDraft"
         ]
       },
+      "RoundRefDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "locked",
+              "live",
+              "closed",
+              "settled"
+            ]
+          },
+          "locksAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Início do primeiro jogo não adiado: a escalação trava aqui"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "locksAt"
+        ]
+      },
+      "LineupPlayerDto": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Arrascaeta"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "ZAG",
+              "LAT",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "clubShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "FLA"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "doubtful",
+              "injured",
+              "suspended",
+              "left"
+            ]
+          }
+        },
+        "required": [
+          "playerId",
+          "name",
+          "position",
+          "clubShortName",
+          "status"
+        ]
+      },
+      "LineupDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leagueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "formation": {
+            "type": "string",
+            "enum": [
+              "3-4-3",
+              "3-5-2",
+              "4-3-3",
+              "4-4-2",
+              "4-5-1",
+              "5-3-2",
+              "5-4-1"
+            ]
+          },
+          "lineupVersion": {
+            "type": "number",
+            "description": "Mande de volta no PUT"
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "O dono pode editar agora (rodada aberta, liga em andamento)"
+          },
+          "lockedReason": {
+            "type": "string",
+            "enum": [
+              "ROUND_LOCKED",
+              "LEAGUE_NOT_ACTIVE",
+              "TEAM_FROZEN"
+            ],
+            "description": "Por que não dá para editar"
+          },
+          "nextRound": {
+            "nullable": true,
+            "description": "Rodada para a qual a escalação vale",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoundRefDto"
+              }
+            ]
+          },
+          "starters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerDto"
+            }
+          },
+          "bench": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerDto"
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "leagueId",
+          "formation",
+          "lineupVersion",
+          "editable",
+          "nextRound",
+          "starters",
+          "bench"
+        ]
+      },
+      "SaveLineupDto": {
+        "type": "object",
+        "properties": {
+          "formation": {
+            "type": "string",
+            "enum": [
+              "3-4-3",
+              "3-5-2",
+              "4-3-3",
+              "4-4-2",
+              "4-5-1",
+              "5-3-2",
+              "5-4-1"
+            ],
+            "example": "4-3-3"
+          },
+          "starters": {
+            "maxItems": 11,
+            "description": "Titulares. Cada posição precisa ter o que a formação pede; só pode faltar quando o elenco não tem jogadores da posição (o buraco pontua 0). O resto do elenco vai para o banco.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "lineupVersion lida no GET. Se outra edição gravou antes, a resposta é 409 LINEUP_VERSION_CONFLICT e o app recarrega."
+          }
+        },
+        "required": [
+          "formation",
+          "starters",
+          "version"
+        ]
+      },
+      "SubDto": {
+        "type": "object",
+        "properties": {
+          "out": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Titular que não jogou"
+          },
+          "in": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Reserva que entrou"
+          }
+        },
+        "required": [
+          "out",
+          "in"
+        ]
+      },
+      "RoundPlayerDto": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Arrascaeta"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "ZAG",
+              "LAT",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "clubShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "FLA"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "doubtful",
+              "injured",
+              "suspended",
+              "left"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "starter",
+              "bench"
+            ]
+          },
+          "points": {
+            "type": "number",
+            "example": 7.5
+          },
+          "played": {
+            "type": "boolean",
+            "description": "Entrou em campo na rodada"
+          },
+          "counts": {
+            "type": "boolean",
+            "description": "Conta no total (titular que jogou ou reserva que entrou)"
+          },
+          "subbedInFor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Reserva: titular que ele substituiu"
+          }
+        },
+        "required": [
+          "playerId",
+          "name",
+          "position",
+          "clubShortName",
+          "status",
+          "role",
+          "points",
+          "played",
+          "counts",
+          "subbedInFor"
+        ]
+      },
+      "TeamRoundDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "Os Boleiros"
+          },
+          "round": {
+            "type": "number",
+            "example": 12
+          },
+          "formation": {
+            "type": "string",
+            "enum": [
+              "3-4-3",
+              "3-5-2",
+              "4-3-3",
+              "4-4-2",
+              "4-5-1",
+              "5-3-2",
+              "5-4-1"
+            ]
+          },
+          "points": {
+            "type": "number",
+            "example": 54.3
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "final"
+            ],
+            "description": "final depois do fechamento da rodada (com substituições)"
+          },
+          "subs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubDto"
+            }
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoundPlayerDto"
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "teamName",
+          "round",
+          "formation",
+          "points",
+          "status",
+          "subs",
+          "players"
+        ]
+      },
+      "CompetitionEventDocDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "round_locked",
+              "round_closed",
+              "scores_updated"
+            ],
+            "description": "round_locked e round_closed no canal league:{league_id}; scores_updated no canal live:{league_id}."
+          },
+          "payload": {
+            "type": "object",
+            "description": "round (número), status e, em scores_updated, os confrontos com placar."
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "MatchupSideDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "Os Boleiros"
+          },
+          "points": {
+            "type": "number",
+            "nullable": true,
+            "example": 54.3
+          }
+        },
+        "required": [
+          "teamId",
+          "teamName",
+          "points"
+        ]
+      },
+      "MatchupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "round": {
+            "type": "number",
+            "example": 12
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "league",
+              "quarter",
+              "semi",
+              "final"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "live",
+              "final"
+            ],
+            "description": "live da trava ao fechamento da rodada"
+          },
+          "home": {
+            "$ref": "#/components/schemas/MatchupSideDto"
+          },
+          "away": {
+            "nullable": true,
+            "description": "null = folga do mandante",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchupSideDto"
+              }
+            ]
+          },
+          "winnerTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null em empate, folga ou antes do fim"
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "stage",
+          "status",
+          "home",
+          "away",
+          "winnerTeamId"
+        ]
+      },
+      "StandingDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number",
+            "example": 1
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "Os Boleiros"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "played": {
+            "type": "number"
+          },
+          "wins": {
+            "type": "number"
+          },
+          "draws": {
+            "type": "number"
+          },
+          "losses": {
+            "type": "number"
+          },
+          "tablePoints": {
+            "type": "number",
+            "description": "3 por vitória"
+          },
+          "fantasyPoints": {
+            "type": "number",
+            "example": 412.6
+          },
+          "h2hRank": {
+            "type": "number",
+            "nullable": true,
+            "description": "Posição no confronto direto entre times empatados em pontos e pontos fantasy"
+          }
+        },
+        "required": [
+          "position",
+          "teamId",
+          "teamName",
+          "ownerId",
+          "played",
+          "wins",
+          "draws",
+          "losses",
+          "tablePoints",
+          "fantasyPoints",
+          "h2hRank"
+        ]
+      },
+      "MatchupDetailDto": {
+        "type": "object",
+        "properties": {
+          "matchup": {
+            "$ref": "#/components/schemas/MatchupDto"
+          },
+          "home": {
+            "nullable": true,
+            "description": "null antes da trava da rodada",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamRoundDto"
+              }
+            ]
+          },
+          "away": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamRoundDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "matchup",
+          "home",
+          "away"
+        ]
+      },
+      "RoundsTickResultDto": {
+        "type": "object",
+        "properties": {
+          "locked": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "closed": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "settled": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "locked",
+          "closed",
+          "settled"
+        ]
+      },
+      "RoundProcessResultDto": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "locked",
+              "live",
+              "closed",
+              "settled"
+            ]
+          },
+          "leagues": {
+            "type": "number",
+            "description": "Ligas recalculadas"
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "A rodada fechou nesta chamada"
+          }
+        },
+        "required": [
+          "round",
+          "status",
+          "leagues",
+          "closed"
+        ]
+      },
       "RoundDto": {
         "type": "object",
         "properties": {
@@ -3834,6 +5048,10 @@
             "type": "string",
             "nullable": true,
             "description": "Nova trava da rodada"
+          },
+          "scoredLeagues": {
+            "type": "number",
+            "description": "Ligas com pontos recalculados (rodada travada ou fechada; 0 antes da trava)"
           }
         },
         "required": [
@@ -3843,7 +5061,91 @@
           "appearances",
           "scoutRows",
           "skippedStats",
-          "locksAt"
+          "locksAt",
+          "scoredLeagues"
+        ]
+      },
+      "RoundSyncFailureDto": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number",
+            "example": 12
+          },
+          "message": {
+            "type": "string",
+            "example": "[cartola] timeout"
+          }
+        },
+        "required": [
+          "round",
+          "message"
+        ]
+      },
+      "RoundsTotalsDto": {
+        "type": "object",
+        "properties": {
+          "appearances": {
+            "type": "number"
+          },
+          "scoutRows": {
+            "type": "number"
+          },
+          "skippedStats": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "appearances",
+          "scoutRows",
+          "skippedStats"
+        ]
+      },
+      "RoundsSyncResultDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "example": 2026
+          },
+          "from": {
+            "type": "number",
+            "example": 1
+          },
+          "to": {
+            "type": "number",
+            "example": 38
+          },
+          "rounds": {
+            "description": "Rodadas importadas",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoundSyncResultDto"
+            }
+          },
+          "failed": {
+            "description": "Rodadas que falharam; rode de novo só elas",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoundSyncFailureDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/RoundsTotalsDto"
+          },
+          "elapsedMs": {
+            "type": "number",
+            "example": 41250
+          }
+        },
+        "required": [
+          "season",
+          "from",
+          "to",
+          "rounds",
+          "failed",
+          "totals",
+          "elapsedMs"
         ]
       }
     }
