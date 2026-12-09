@@ -16,9 +16,25 @@ import { supabase } from '@/lib/supabase';
 /**
  * Eventos da competição (veja GET /v1/leagues/{id}/matchups no Swagger):
  * round_locked e round_closed no canal league:{liga}; scores_updated no
- * canal live:{liga}. Os dois são privados (só membros da liga).
+ * canal live:{liga}. Os dois são privados (só membros da liga). Os
+ * movimentos de elenco (player_added, player_dropped, trade_accepted) também
+ * chegam no league:{liga}.
  */
-export type LeagueEvent = 'round_locked' | 'round_closed' | 'scores_updated';
+export type LeagueEvent =
+  | 'round_locked'
+  | 'round_closed'
+  | 'scores_updated'
+  | 'player_added'
+  | 'player_dropped'
+  | 'trade_accepted';
+
+const LEAGUE_CHANNEL_EVENTS = [
+  'round_locked',
+  'round_closed',
+  'player_added',
+  'player_dropped',
+  'trade_accepted',
+] as const;
 
 export type RealtimeStatus = 'off' | 'connecting' | 'on' | 'error';
 
@@ -53,7 +69,7 @@ export function useLeagueEvents(
       await client.realtime.setAuth().catch(() => undefined);
       if (cancelled) return;
       const league = client.channel(`league:${leagueId}`, { config: { private: true } });
-      for (const event of ['round_locked', 'round_closed'] as const) {
+      for (const event of LEAGUE_CHANNEL_EVENTS) {
         league.on('broadcast', { event }, () => handler.current(event));
       }
       const live = client
