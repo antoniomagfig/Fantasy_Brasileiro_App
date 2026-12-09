@@ -1,11 +1,10 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, type ColorValue } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useAuth } from '@/providers/auth-provider';
 
 function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorValue }) {
   return <SymbolView name={name} tintColor={color} size={24} />;
@@ -13,7 +12,6 @@ function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorV
 
 export default function TabsLayout() {
   const theme = useTheme();
-  const { signOut } = useAuth();
 
   return (
     <Tabs
@@ -26,9 +24,9 @@ export default function TabsLayout() {
         headerRight: () => (
           <Pressable
             accessibilityRole="button"
-            onPress={() => signOut()}
+            onPress={() => router.push('/perfil')}
             style={{ paddingHorizontal: Spacing.three }}>
-            <ThemedText type="link">Sair</ThemedText>
+            <ThemedText type="link">Conta</ThemedText>
           </Pressable>
         ),
       }}>

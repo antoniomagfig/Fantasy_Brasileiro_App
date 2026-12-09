@@ -1518,6 +1518,79 @@ export interface PlayerPageDto {
   offset: number;
 }
 
+export interface PlayerOwnerDto {
+  teamId: string;
+  teamName: string;
+  /** O time é do usuário */
+  isMine: boolean;
+}
+
+export interface PlayerScoutDto {
+  code: string;
+  shortCode: string;
+  name: string;
+  qty: number;
+  /** qty × valor do scout (o da liga, com ?league, ou o padrão). 0 quando o scout não vale para a posição do jogador. */
+  points: number;
+}
+
+export type PlayerRoundDtoMatchStatus =
+  (typeof PlayerRoundDtoMatchStatus)[keyof typeof PlayerRoundDtoMatchStatus];
+
+export const PlayerRoundDtoMatchStatus = {
+  scheduled: 'scheduled',
+  live: 'live',
+  finished: 'finished',
+  postponed: 'postponed',
+} as const;
+
+export interface PlayerRoundDto {
+  round: number;
+  matchId: string;
+  /** O clube do jogador era o mandante */
+  home: boolean;
+  /** @nullable */
+  opponentShortName: string | null;
+  /** @nullable */
+  opponentBadgeUrl: string | null;
+  /** @nullable */
+  kickoffAt: string | null;
+  matchStatus: PlayerRoundDtoMatchStatus;
+  /** @nullable */
+  homeScore: number | null;
+  /** @nullable */
+  awayScore: number | null;
+  /** Entrou em campo */
+  played: boolean;
+  /**
+   * Pontos no jogo; null antes de começar e em jogo adiado (não pontua)
+   * @nullable
+   */
+  points: number | null;
+  scouts: PlayerScoutDto[];
+}
+
+export interface PlayerDetailDto {
+  player: PlayerDto;
+  /**
+   * Liga usada na pontuação (null = tabela padrão)
+   * @nullable
+   */
+  leagueId: string | null;
+  /**
+   * Com ?league: time da liga que tem o jogador (null = livre)
+   * @nullable
+   */
+  owner: PlayerOwnerDto | null;
+  totalPoints: number;
+  /** Jogos em que entrou em campo */
+  roundsPlayed: number;
+  /** @nullable */
+  average: number | null;
+  /** Jogos do clube na temporada (e os que o jogador fez por outro clube), da rodada mais recente para a mais antiga */
+  rounds: PlayerRoundDto[];
+}
+
 export type ScoutTypeDtoPositionsItem =
   (typeof ScoutTypeDtoPositionsItem)[keyof typeof ScoutTypeDtoPositionsItem];
 
@@ -1724,6 +1797,11 @@ export const SportsPlayersPosition = {
   MEI: 'MEI',
   ATA: 'ATA',
 } as const;
+
+export type SportsPlayerParams = {
+  /** Id da liga (só membros) */
+  league?: string;
+};
 
 export type InternalRoundsParams = {
   to?: number;
@@ -2454,6 +2532,18 @@ export const sportsPlayers = (
 };
 
 /**
+ * Jogo a jogo (jogos do clube e os que ele fez por outro clube), com scouts e pontos. Com league, os pontos seguem a tabela da liga e owner diz qual time da liga tem o jogador (null = livre); sem league, tabela padrão. Só valem os scouts da posição do jogador; jogo adiado não pontua.
+ * @summary Ficha do jogador na temporada
+ */
+export const sportsPlayer = (
+  id: string,
+  params?: SportsPlayerParams,
+  options?: SecondParameter<typeof request<PlayerDetailDto>>,
+) => {
+  return request<PlayerDetailDto>({ url: `/v1/players/${id}`, method: 'GET', params }, options);
+};
+
+/**
  * @summary Tabela padrão de pontuação por scout
  */
 export const sportsScoringDefaults = (
@@ -2584,6 +2674,7 @@ export type SportsCurrentSeasonResult = NonNullable<
 >;
 export type SportsClubsResult = NonNullable<Awaited<ReturnType<typeof sportsClubs>>>;
 export type SportsPlayersResult = NonNullable<Awaited<ReturnType<typeof sportsPlayers>>>;
+export type SportsPlayerResult = NonNullable<Awaited<ReturnType<typeof sportsPlayer>>>;
 export type SportsScoringDefaultsResult = NonNullable<
   Awaited<ReturnType<typeof sportsScoringDefaults>>
 >;

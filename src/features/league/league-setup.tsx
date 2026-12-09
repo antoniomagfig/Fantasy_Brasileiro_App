@@ -23,6 +23,7 @@ import {
 } from '@/features/leagues/settings';
 
 import { formatKickoff } from './format';
+import { ScoringCard } from './scoring-card';
 import { useApi } from './use-api';
 import { useNow } from './use-now';
 
@@ -60,6 +61,7 @@ export function LeagueSetup({ league, onChanged }: { league: LeagueDto; onChange
       {league.status === 'setup' ? <InviteCard league={league} onChanged={onChanged} /> : null}
       <TeamsCard league={league} onChanged={onChanged} />
       <RulesCard league={league} onChanged={onChanged} />
+      <ScoringCard league={league} />
     </View>
   );
 }
@@ -532,7 +534,7 @@ function toInput(league: LeagueDto): LeagueSettingsInput {
   };
 }
 
-function RulesCard({ league, onChanged }: { league: LeagueDto; onChanged(): void }) {
+export function RulesCard({ league, onChanged }: { league: LeagueDto; onChanged(): void }) {
   const theme = useTheme();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(league.name);

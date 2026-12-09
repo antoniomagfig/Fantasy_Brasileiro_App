@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ClubFilter } from './components/club-filter';
 import { Notice } from './components/notice';
 import { PlayerRow } from './components/player-row';
+import { openPlayer } from '@/features/league/components/team-round-view';
 import { rosterErrorMessage, windowClosedText } from './errors';
 import { useRoster, type RosterPlayer } from './use-roster';
 
@@ -373,6 +374,11 @@ export function FreeAgency({ leagueId, teamId }: { leagueId: string; teamId: str
                       loading={busy}
                       disabled={!canMove || Boolean(blockedUntil) || (full && !dropId)}
                       onPress={() => void sign()}
+                    />
+                    <Button
+                      title="Ver ficha do jogador"
+                      variant="secondary"
+                      onPress={() => openPlayer(p.id, leagueId)}
                     />
                     {dropPlayer ? (
                       <ThemedText type="small" themeColor="textSecondary">
