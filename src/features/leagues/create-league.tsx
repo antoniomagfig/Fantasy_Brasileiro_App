@@ -13,13 +13,19 @@ import { useTheme } from '@/hooks/use-theme';
 import { LeagueSettingsForm } from './league-settings-form';
 import { DEFAULT_SETTINGS, type LeagueSettingsInput } from './settings';
 
+type SeasonState = { loaded: false } | { loaded: true; nextRound: number | null; replay: boolean };
+
 /** Formulário de criar liga. Quem cria vira comissário e ganha o primeiro time. */
 export function CreateLeague() {
   const theme = useTheme();
   const [name, setName] = useState('');
   const [teamName, setTeamName] = useState('');
   const [settings, setSettings] = useState<LeagueSettingsInput>(DEFAULT_SETTINGS);
-  const [nextRound, setNextRound] = useState<number | null>(null);
+  const [season, setSeason] = useState<SeasonState>({ loaded: false });
+  const nextRound = season.loaded ? season.nextRound : null;
+  // Temporada encerrada (ou calendário ainda não publicado): nenhuma rodada
+  // aberta, então o servidor recusaria qualquer rodada de início.
+  const noOpenRound = season.loaded && season.nextRound === null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +33,11 @@ export function CreateLeague() {
     let active = true;
     api
       .sportsCurrentSeason()
-      .then((s) => active && setNextRound(s.nextRound?.number ?? null))
+      .then(
+        (s) =>
+          active &&
+          setSeason({ loaded: true, nextRound: s.nextRound?.number ?? null, replay: s.replay }),
+      )
       .catch(() => undefined);
     return () => {
       active = false;
@@ -65,6 +75,20 @@ export function CreateLeague() {
 
   return (
     <View style={styles.page}>
+      {noOpenRound ? (
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedText type="subtitle">Nenhuma rodada aberta</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            A temporada do Brasileirão acabou (ou o calendário da próxima ainda não saiu), então não
+            há rodada para a liga começar. Dá para criar ligas assim que a próxima temporada abrir.
+          </ThemedText>
+        </ThemedView>
+      ) : null}
+      {season.loaded && season.replay ? (
+        <ThemedText type="small" style={{ color: theme.accent }}>
+          Modo de teste: as rodadas são de uma temporada passada, jogadas uma a uma pelo servidor.
+        </ThemedText>
+      ) : null}
       <View style={styles.section}>
         <TextField
           label="Nome da liga"
@@ -95,7 +119,12 @@ export function CreateLeague() {
       </ThemedView>
 
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
-      <Button title="Criar liga" loading={saving} onPress={() => void submit()} />
+      <Button
+        title="Criar liga"
+        loading={saving}
+        disabled={noOpenRound}
+        onPress={() => void submit()}
+      />
     </View>
   );
 }

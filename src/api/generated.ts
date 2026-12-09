@@ -133,6 +133,7 @@ export const ApiErrorDtoCode = {
   LEAGUE_NOT_IN_SETUP: 'LEAGUE_NOT_IN_SETUP',
   LEAGUE_FULL: 'LEAGUE_FULL',
   LEAGUE_FINISHED: 'LEAGUE_FINISHED',
+  PHASE_NOT_ALLOWED: 'PHASE_NOT_ALLOWED',
   ALREADY_IN_LEAGUE: 'ALREADY_IN_LEAGUE',
   INVALID_INVITE: 'INVALID_INVITE',
   SIZE_BELOW_TEAMS: 'SIZE_BELOW_TEAMS',
@@ -141,6 +142,9 @@ export const ApiErrorDtoCode = {
   COMMISSIONER_CANNOT_LEAVE: 'COMMISSIONER_CANNOT_LEAVE',
   UNKNOWN_SCOUT: 'UNKNOWN_SCOUT',
   START_ROUND_PASSED: 'START_ROUND_PASSED',
+  NO_OPEN_ROUND: 'NO_OPEN_ROUND',
+  REPLAY_DISABLED: 'REPLAY_DISABLED',
+  REPLAY_ROUNDS_PLAYED: 'REPLAY_ROUNDS_PLAYED',
   AUTH_NOT_CONFIGURED: 'AUTH_NOT_CONFIGURED',
   NOT_ENOUGH_TEAMS: 'NOT_ENOUGH_TEAMS',
   DRAFT_ALREADY_STARTED: 'DRAFT_ALREADY_STARTED',
@@ -335,6 +339,8 @@ export interface TeamDto {
   isMine: boolean;
   /** Time do comissário */
   isCommissioner: boolean;
+  /** Fora do mata-mata ou eliminado nele: elenco e escalação congelados */
+  eliminated: boolean;
 }
 
 export type LeagueDtoStatus = (typeof LeagueDtoStatus)[keyof typeof LeagueDtoStatus];
@@ -359,6 +365,11 @@ export interface LeagueDto {
   inviteCode: string;
   settings: LeagueSettingsDto;
   teams: TeamDto[];
+  /**
+   * Vencedor da final; preenchido quando a liga termina
+   * @nullable
+   */
+  championTeamId: string | null;
   createdAt: string;
 }
 
@@ -851,7 +862,7 @@ export interface TeamRoundDto {
 }
 
 /**
- * round_locked e round_closed no canal league:{league_id}; scores_updated no canal live:{league_id}.
+ * round_locked, round_closed, playoffs_updated (chave do mata-mata mudou: recarregue /playoffs) e league_finished (championTeamId) no canal league:{league_id}; scores_updated no canal live:{league_id}.
  */
 export type CompetitionEventDocDtoEvent =
   (typeof CompetitionEventDocDtoEvent)[keyof typeof CompetitionEventDocDtoEvent];
@@ -860,6 +871,8 @@ export const CompetitionEventDocDtoEvent = {
   round_locked: 'round_locked',
   round_closed: 'round_closed',
   scores_updated: 'scores_updated',
+  playoffs_updated: 'playoffs_updated',
+  league_finished: 'league_finished',
 } as const;
 
 /**
@@ -868,7 +881,7 @@ export const CompetitionEventDocDtoEvent = {
 export type CompetitionEventDocDtoPayload = { [key: string]: unknown };
 
 export interface CompetitionEventDocDto {
-  /** round_locked e round_closed no canal league:{league_id}; scores_updated no canal live:{league_id}. */
+  /** round_locked, round_closed, playoffs_updated (chave do mata-mata mudou: recarregue /playoffs) e league_finished (championTeamId) no canal league:{league_id}; scores_updated no canal live:{league_id}. */
   event: CompetitionEventDocDtoEvent;
   /** round (número), status e, em scores_updated, os confrontos com placar. */
   payload?: CompetitionEventDocDtoPayload;
@@ -879,6 +892,11 @@ export interface MatchupSideDto {
   teamName: string;
   /** @nullable */
   points: number | null;
+  /**
+   * Mata-mata: posição na classificação da fase de liga (empate avança o menor). Nulo na fase de liga.
+   * @nullable
+   */
+  seed: number | null;
 }
 
 export type MatchupDtoStage = (typeof MatchupDtoStage)[keyof typeof MatchupDtoStage];
@@ -914,10 +932,62 @@ export interface MatchupDto {
    */
   away: MatchupSideDto | null;
   /**
-   * null em empate, folga ou antes do fim
+   * Mata-mata: posição na chave da fase; vencedores de 2k-1 e 2k se enfrentam no slot k da fase seguinte
+   * @nullable
+   */
+  bracketSlot: number | null;
+  /**
+   * null antes do fim, e na fase de liga em empate ou folga. No mata-mata o empate vai para a melhor campanha.
    * @nullable
    */
   winnerTeamId: string | null;
+}
+
+export type PlayoffStageDtoStage = (typeof PlayoffStageDtoStage)[keyof typeof PlayoffStageDtoStage];
+
+export const PlayoffStageDtoStage = {
+  quarter: 'quarter',
+  semi: 'semi',
+  final: 'final',
+} as const;
+
+export interface PlayoffStageDto {
+  stage: PlayoffStageDtoStage;
+  /**
+   * Rodada do Brasileirão da fase; null até a tabela da fase de liga existir
+   * @nullable
+   */
+  round: number | null;
+  /** Vazia até a fase anterior (ou a fase de liga) terminar */
+  matchups: MatchupDto[];
+}
+
+export type PlayoffsDtoFormat = (typeof PlayoffsDtoFormat)[keyof typeof PlayoffsDtoFormat];
+
+export const PlayoffsDtoFormat = {
+  semi: 'semi',
+  quarters: 'quarters',
+} as const;
+
+export type PlayoffsDtoLeagueStatus =
+  (typeof PlayoffsDtoLeagueStatus)[keyof typeof PlayoffsDtoLeagueStatus];
+
+export const PlayoffsDtoLeagueStatus = {
+  setup: 'setup',
+  drafting: 'drafting',
+  regular: 'regular',
+  playoffs: 'playoffs',
+  finished: 'finished',
+} as const;
+
+export interface PlayoffsDto {
+  format: PlayoffsDtoFormat;
+  /** Times que vão ao mata-mata */
+  teams: number;
+  leagueStatus: PlayoffsDtoLeagueStatus;
+  stages: PlayoffStageDto[];
+  /** @nullable */
+  championTeamId: string | null;
 }
 
 export interface StandingDto {
@@ -977,6 +1047,38 @@ export interface RoundProcessResultDto {
   closed: boolean;
 }
 
+export interface ReplayResetResultDto {
+  season: number;
+  from: number;
+  /** Rodadas reabertas */
+  reopened: number;
+}
+
+export type ReplayAdvanceResultDtoStatus =
+  (typeof ReplayAdvanceResultDtoStatus)[keyof typeof ReplayAdvanceResultDtoStatus];
+
+export const ReplayAdvanceResultDtoStatus = {
+  scheduled: 'scheduled',
+  locked: 'locked',
+  live: 'live',
+  closed: 'closed',
+  settled: 'settled',
+} as const;
+
+export interface ReplayAdvanceResultDto {
+  round: number;
+  /** A rodada travou nesta chamada */
+  locked: boolean;
+  /** A rodada fechou nesta chamada */
+  closed: boolean;
+  status: ReplayAdvanceResultDtoStatus;
+  /** Ligas pontuadas */
+  leagues: number;
+  /** Scouts importados da rodada */
+  scoutRows: number;
+  warnings: string[];
+}
+
 export type RoundDtoStatus = (typeof RoundDtoStatus)[keyof typeof RoundDtoStatus];
 
 export const RoundDtoStatus = {
@@ -1009,6 +1111,8 @@ export interface CurrentSeasonDto {
   nextRound: RoundDto | null;
   /** Hora do servidor, para o app corrigir o relógio */
   serverNow: string;
+  /** Modo replay ligado (SEASON_REPLAY): calendário simulado, só em desenvolvimento */
+  replay: boolean;
 }
 
 export interface ClubDto {
@@ -1166,6 +1270,10 @@ export interface RoundsSyncResultDto {
 
 export type CompetitionMatchupsParams = {
   round?: number;
+};
+
+export type InternalResetParams = {
+  from?: number;
 };
 
 export type SportsPlayersParams = {
@@ -1640,7 +1748,7 @@ export const competitionSchedule = (
 };
 
 /**
- * Placar parcial (live) ou final. Sem round, a rodada em andamento da liga, senão a próxima. Realtime: round_locked e round_closed no canal privado league:{league_id}; scores_updated (placar parcial ou final dos confrontos) no canal live:{league_id}. Só membros da liga escutam.
+ * Placar parcial (live) ou final. Sem round, a rodada em andamento da liga, senão a próxima. Realtime: round_locked, round_closed, playoffs_updated e league_finished no canal privado league:{league_id}; scores_updated (placar parcial ou final dos confrontos) no canal live:{league_id}. Só membros da liga escutam.
  * @summary Confrontos de uma rodada
  */
 export const competitionMatchups = (
@@ -1652,6 +1760,17 @@ export const competitionMatchups = (
     { url: `/v1/leagues/${id}/matchups`, method: 'GET', params },
     options,
   );
+};
+
+/**
+ * Top 4 (semi 1x4 e 2x3, depois final) ou top 8 com quartas (1x8, 4x5, 3x6, 2x7). Gerada no fechamento da última rodada da fase de liga; cada fase é a rodada seguinte à anterior. Empate: avança a melhor campanha (menor seed). Correção de scout antes da trava da fase seguinte refaz a chave. Na fase de mata-mata ninguém troca; times vivos dispensam e contratam; eliminados ficam congelados. Realtime: playoffs_updated e league_finished no canal league:{league_id}.
+ * @summary Chave do mata-mata
+ */
+export const competitionPlayoffs = (
+  id: string,
+  options?: SecondParameter<typeof request<PlayoffsDto>>,
+) => {
+  return request<PlayoffsDto>({ url: `/v1/leagues/${id}/playoffs`, method: 'GET' }, options);
 };
 
 /**
@@ -1694,6 +1813,33 @@ export const internalRecompute = (
 ) => {
   return request<RoundProcessResultDto>(
     { url: `/v1/internal/rounds/${number}/recompute`, method: 'POST' },
+    options,
+  );
+};
+
+/**
+ * Só com SEASON_REPLAY=true. As rodadas a partir de `from` voltam a scheduled sem locks_at, então dá para criar liga e fazer o draft. Recusa (409 REPLAY_ROUNDS_PLAYED) se alguma liga já jogou uma delas. Vale para todas as ligas do banco.
+ * @summary Replay: reabre as rodadas da temporada atual
+ */
+export const internalReset = (
+  params?: InternalResetParams,
+  options?: SecondParameter<typeof request<ReplayResetResultDto>>,
+) => {
+  return request<ReplayResetResultDto>(
+    { url: `/v1/internal/replay/reset`, method: 'POST', params },
+    options,
+  );
+};
+
+/**
+ * Só com SEASON_REPLAY=true. Trava a próxima rodada (escalações congeladas, confrontos ao vivo) e, com os jogos terminados no provedor, fecha com os scouts já importados: substituições, classificação e mata-mata. Os scouts vêm de `npm run sync:rounds`.
+ * @summary Replay: joga a próxima rodada
+ */
+export const internalAdvance = (
+  options?: SecondParameter<typeof request<ReplayAdvanceResultDto>>,
+) => {
+  return request<ReplayAdvanceResultDto>(
+    { url: `/v1/internal/replay/advance`, method: 'POST' },
     options,
   );
 };
@@ -1823,12 +1969,17 @@ export type CompetitionScheduleResult = NonNullable<
 export type CompetitionMatchupsResult = NonNullable<
   Awaited<ReturnType<typeof competitionMatchups>>
 >;
+export type CompetitionPlayoffsResult = NonNullable<
+  Awaited<ReturnType<typeof competitionPlayoffs>>
+>;
 export type CompetitionStandingsResult = NonNullable<
   Awaited<ReturnType<typeof competitionStandings>>
 >;
 export type CompetitionMatchupResult = NonNullable<Awaited<ReturnType<typeof competitionMatchup>>>;
 export type InternalTickResult = NonNullable<Awaited<ReturnType<typeof internalTick>>>;
 export type InternalRecomputeResult = NonNullable<Awaited<ReturnType<typeof internalRecompute>>>;
+export type InternalResetResult = NonNullable<Awaited<ReturnType<typeof internalReset>>>;
+export type InternalAdvanceResult = NonNullable<Awaited<ReturnType<typeof internalAdvance>>>;
 export type SportsCurrentSeasonResult = NonNullable<
   Awaited<ReturnType<typeof sportsCurrentSeason>>
 >;
