@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { MyLeagueDto } from '@/api/generated';
 import { Chip } from '@/components/chip';
 import { Spacing } from '@/constants/theme';
 
@@ -9,16 +8,20 @@ import { FreeAgency } from './free-agency';
 import { Trades } from './trades';
 import { Transactions } from './transactions';
 
-/** Aba Free agency: jogadores livres, trocas e movimentações da liga escolhida. */
+export type MarketTab = 'fa' | 'trades' | 'history';
+
+/** Mercado da liga: jogadores livres, trocas e movimentações. */
 export function Market({
-  league,
+  leagueId,
+  teamId,
   initialTab = 'fa',
 }: {
-  league: MyLeagueDto;
+  leagueId: string;
+  teamId: string | null;
   /** Aba que abre primeiro (a notificação de troca abre em Trocas). */
-  initialTab?: 'fa' | 'trades' | 'history';
+  initialTab?: MarketTab;
 }) {
-  const [tab, setTab] = useState<'fa' | 'trades' | 'history'>(initialTab);
+  const [tab, setTab] = useState<MarketTab>(initialTab);
   return (
     <View style={styles.gap}>
       <View style={styles.tabs}>
@@ -31,9 +34,9 @@ export function Market({
           onPress={() => setTab('history')}
         />
       </View>
-      {tab === 'fa' ? <FreeAgency leagueId={league.id} teamId={league.teamId} /> : null}
-      {tab === 'trades' ? <Trades leagueId={league.id} teamId={league.teamId} /> : null}
-      {tab === 'history' ? <Transactions leagueId={league.id} teamId={league.teamId} /> : null}
+      {tab === 'fa' ? <FreeAgency leagueId={leagueId} teamId={teamId} /> : null}
+      {tab === 'trades' ? <Trades leagueId={leagueId} teamId={teamId} /> : null}
+      {tab === 'history' ? <Transactions leagueId={leagueId} teamId={teamId} /> : null}
     </View>
   );
 }

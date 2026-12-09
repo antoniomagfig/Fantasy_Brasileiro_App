@@ -156,6 +156,7 @@ export const ApiErrorDtoCode = {
   DRAFT_NOT_LIVE: 'DRAFT_NOT_LIVE',
   DRAFT_NOT_PAUSED: 'DRAFT_NOT_PAUSED',
   DRAFT_FINISHED: 'DRAFT_FINISHED',
+  ORDER_ALREADY_DRAWN: 'ORDER_ALREADY_DRAWN',
   SCHEDULE_IN_PAST: 'SCHEDULE_IN_PAST',
   NOT_ON_CLOCK: 'NOT_ON_CLOCK',
   NOT_YOUR_TURN: 'NOT_YOUR_TURN',
@@ -191,6 +192,11 @@ export interface ApiErrorDto {
 export interface ProfileDto {
   id: string;
   displayName: string;
+  /**
+   * Nome do time padrão: usado ao criar ou entrar numa liga sem mandar teamName
+   * @nullable
+   */
+  defaultTeamName: string | null;
   /** @nullable */
   avatarUrl: string | null;
   timezone: string;
@@ -229,6 +235,13 @@ export interface UpdateMeDto {
    * @maxLength 40
    */
   displayName?: string;
+  /**
+   * Nome do time padrão (null apaga)
+   * @minLength 1
+   * @maxLength 30
+   * @nullable
+   */
+  defaultTeamName?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
   /** Fuso IANA */
@@ -281,11 +294,11 @@ export interface CreateLeagueDto {
    */
   name: string;
   /**
-   * Nome do time do comissário
+   * Nome do time do comissário. Sem ele, vale o nome do time padrão do perfil
    * @minLength 1
    * @maxLength 30
    */
-  teamName: string;
+  teamName?: string;
   /**
    * @minimum 4
    * @maximum 12
@@ -396,11 +409,11 @@ export interface JoinLeagueDto {
   /** Convite da liga ou código de repasse de um time */
   inviteCode: string;
   /**
-   * Ignorado quando o código é de repasse (o time já tem nome)
+   * Sem ele, vale o nome do time padrão do perfil. Ignorado quando o código é de repasse (o time já tem nome)
    * @minLength 1
    * @maxLength 30
    */
-  teamName: string;
+  teamName?: string;
 }
 
 export interface JoinResultDto {
@@ -1635,6 +1648,118 @@ export interface FormationDto {
   positions: PositionCountsDto;
 }
 
+export type ClubStandingDtoLastResultsItem =
+  (typeof ClubStandingDtoLastResultsItem)[keyof typeof ClubStandingDtoLastResultsItem];
+
+export const ClubStandingDtoLastResultsItem = {
+  V: 'V',
+  E: 'E',
+  D: 'D',
+} as const;
+
+export interface ClubStandingDto {
+  position: number;
+  clubId: string;
+  shortName: string;
+  /** @nullable */
+  badgeUrl: string | null;
+  played: number;
+  points: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDiff: number;
+  /** Últimos 5 resultados, do mais antigo ao mais recente */
+  lastResults: ClubStandingDtoLastResultsItem[];
+}
+
+export interface BrasileiraoStandingsDto {
+  year: number;
+  /** Só jogos encerrados contam. Desempate: pontos, vitórias, saldo, gols marcados (sem confronto direto nem cartões). */
+  table: ClubStandingDto[];
+}
+
+export type BrasileiraoMatchDtoStatus =
+  (typeof BrasileiraoMatchDtoStatus)[keyof typeof BrasileiraoMatchDtoStatus];
+
+export const BrasileiraoMatchDtoStatus = {
+  scheduled: 'scheduled',
+  live: 'live',
+  finished: 'finished',
+  postponed: 'postponed',
+} as const;
+
+export interface BrasileiraoMatchDto {
+  id: string;
+  /** @nullable */
+  kickoffAt: string | null;
+  status: BrasileiraoMatchDtoStatus;
+  homeShortName: string;
+  /** @nullable */
+  homeBadgeUrl: string | null;
+  /** @nullable */
+  homeScore: number | null;
+  awayShortName: string;
+  /** @nullable */
+  awayBadgeUrl: string | null;
+  /** @nullable */
+  awayScore: number | null;
+  /** @nullable */
+  venue: string | null;
+}
+
+export interface TopPlayerScoutDto {
+  shortCode: string;
+  qty: number;
+}
+
+export type TopPlayerDtoPosition = (typeof TopPlayerDtoPosition)[keyof typeof TopPlayerDtoPosition];
+
+export const TopPlayerDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export interface TopPlayerDto {
+  playerId: string;
+  name: string;
+  position: TopPlayerDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+  /** @nullable */
+  clubBadgeUrl: string | null;
+  /** Pontos pela tabela padrão */
+  points: number;
+  /** Scouts que valem para a posição, na ordem da tabela */
+  scouts: TopPlayerScoutDto[];
+}
+
+export type BrasileiraoRoundDtoStatus =
+  (typeof BrasileiraoRoundDtoStatus)[keyof typeof BrasileiraoRoundDtoStatus];
+
+export const BrasileiraoRoundDtoStatus = {
+  scheduled: 'scheduled',
+  locked: 'locked',
+  live: 'live',
+  closed: 'closed',
+  settled: 'settled',
+} as const;
+
+export interface BrasileiraoRoundDto {
+  year: number;
+  number: number;
+  status: BrasileiraoRoundDtoStatus;
+  lastRound: number;
+  matches: BrasileiraoMatchDto[];
+  /** Quem mais pontuou na rodada pela tabela padrão (jogo adiado não conta) */
+  topPlayers: TopPlayerDto[];
+}
+
 export interface EntityCountsDto {
   created: number;
   updated: number;
@@ -1801,6 +1926,11 @@ export const SportsPlayersPosition = {
 export type SportsPlayerParams = {
   /** Id da liga (só membros) */
   league?: string;
+};
+
+export type BrasileiraoRoundParams = {
+  top?: number;
+  number?: number;
 };
 
 export type InternalRoundsParams = {
@@ -2091,7 +2221,7 @@ export const draftSchedule = (
 };
 
 /**
- * Sorteia (ou re-sorteia) a ordem de todos os times. Só antes de o draft começar; depois ela não muda. A ordem aparece em order e orderDrawnAt do estado do draft, em teams[].draftSlot da liga e no evento draft_order_drawn. Time que entrar depois vai para o fim da ordem; time que sair fecha o buraco. Com a ordem sorteada, cada um pode montar a fila de favoritos (PUT /v1/teams/{id}/draft-queue) sabendo quando escolhe.
+ * Sorteia a ordem de todos os times, uma vez só (de novo dá 409 ORDER_ALREADY_DRAWN). Só antes de o draft começar. A ordem aparece em order e orderDrawnAt do estado do draft, em teams[].draftSlot da liga e no evento draft_order_drawn. Time que entrar depois vai para o fim da ordem; time que sair fecha o buraco. Com a ordem sorteada, cada um pode montar a fila de favoritos (PUT /v1/teams/{id}/draft-queue) sabendo quando escolhe.
  * @summary Comissário sorteia a ordem do draft antes do início
  */
 export const draftDrawOrder = (
@@ -2560,6 +2690,32 @@ export const sportsFormations = (options?: SecondParameter<typeof request<Format
 };
 
 /**
+ * @summary Classificação do Brasileirão da temporada atual
+ */
+export const brasileiraoStandings = (
+  options?: SecondParameter<typeof request<BrasileiraoStandingsDto>>,
+) => {
+  return request<BrasileiraoStandingsDto>(
+    { url: `/v1/brasileirao/standings`, method: 'GET' },
+    options,
+  );
+};
+
+/**
+ * Sem number: a última rodada que já começou (em andamento ou encerrada), ou a 1 antes do início da temporada. top = quantos jogadores (padrão 10, máximo 50). Pontos pela tabela padrão: só valem os scouts da posição e jogo adiado não pontua.
+ * @summary Jogos de uma rodada e quem mais pontuou nela
+ */
+export const brasileiraoRound = (
+  params?: BrasileiraoRoundParams,
+  options?: SecondParameter<typeof request<BrasileiraoRoundDto>>,
+) => {
+  return request<BrasileiraoRoundDto>(
+    { url: `/v1/brasileirao/round`, method: 'GET', params },
+    options,
+  );
+};
+
+/**
  * @summary Importa temporada, clubes, jogadores e o calendário das 38 rodadas
  */
 export const internalCatalog = (
@@ -2679,6 +2835,10 @@ export type SportsScoringDefaultsResult = NonNullable<
   Awaited<ReturnType<typeof sportsScoringDefaults>>
 >;
 export type SportsFormationsResult = NonNullable<Awaited<ReturnType<typeof sportsFormations>>>;
+export type BrasileiraoStandingsResult = NonNullable<
+  Awaited<ReturnType<typeof brasileiraoStandings>>
+>;
+export type BrasileiraoRoundResult = NonNullable<Awaited<ReturnType<typeof brasileiraoRound>>>;
 export type InternalCatalogResult = NonNullable<Awaited<ReturnType<typeof internalCatalog>>>;
 export type InternalRoundResult = NonNullable<Awaited<ReturnType<typeof internalRound>>>;
 export type InternalRoundsResult = NonNullable<Awaited<ReturnType<typeof internalRounds>>>;

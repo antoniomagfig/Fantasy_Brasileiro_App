@@ -53,7 +53,12 @@ type AuthState = {
   /** Entrou sem conta (só em desenvolvimento e sem Supabase configurado). */
   devMode: boolean;
   signIn(email: string, password: string): Promise<void>;
-  signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
+  /** profile vai para o user_metadata; o backend cria o perfil com ele. */
+  signUp(
+    email: string,
+    password: string,
+    profile: { displayName: string; teamName: string },
+  ): Promise<{ needsConfirmation: boolean }>;
   signOut(): Promise<void>;
   enterDevMode(): void;
   /** Link de redefinir senha que abriu o app, se houver. */
@@ -152,8 +157,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await requireSupabase().auth.signInWithPassword({ email, password });
         if (error) throw error;
       },
-      async signUp(email, password) {
-        const { data, error } = await requireSupabase().auth.signUp({ email, password });
+      async signUp(email, password, profile) {
+        const { data, error } = await requireSupabase().auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: profile.displayName, team_name: profile.teamName } },
+        });
         if (error) throw error;
         return { needsConfirmation: !data.session };
       },

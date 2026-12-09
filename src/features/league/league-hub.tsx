@@ -8,6 +8,7 @@ import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Market, type MarketTab } from '@/features/roster/market';
 import { useTheme } from '@/hooks/use-theme';
 
 import { LeagueSetup } from './league-setup';
@@ -19,25 +20,50 @@ import { RoundScores } from './round-scores';
 import { useApi } from './use-api';
 import { LeagueLiveProvider, useLeagueLive } from './use-league-events';
 
-export type HubTab = 'escalacao' | 'pontuacao' | 'confrontos' | 'classificacao';
+export type HubTab = 'escalacao' | 'mercado' | 'pontuacao' | 'confrontos' | 'classificacao';
 const TAB_LABELS: Record<HubTab, string> = {
   escalacao: 'Escalação',
+  mercado: 'Mercado',
   pontuacao: 'Pontos',
   confrontos: 'Confrontos',
   classificacao: 'Tabela',
 };
 export const HUB_TABS = Object.keys(TAB_LABELS) as HubTab[];
 
-/** Página da liga: escalação, pontuação da rodada, confrontos e classificação. */
-export function LeagueHub({ leagueId, initialTab }: { leagueId: string; initialTab?: HubTab }) {
+/**
+ * Página da liga: tudo que é do seu time nesta liga (escalação, mercado com
+ * livres, trocas e histórico), pontuação da rodada, confrontos e classificação.
+ */
+export function LeagueHub({
+  leagueId,
+  initialTab,
+  initialMarketTab,
+}: {
+  leagueId: string;
+  initialTab?: HubTab;
+  /** Sub-aba do mercado (a notificação de troca abre em Trocas). */
+  initialMarketTab?: MarketTab;
+}) {
   return (
     <LeagueLiveProvider leagueId={leagueId}>
-      <Hub leagueId={leagueId} initialTab={initialTab ?? 'escalacao'} />
+      <Hub
+        leagueId={leagueId}
+        initialTab={initialTab ?? 'escalacao'}
+        initialMarketTab={initialMarketTab}
+      />
     </LeagueLiveProvider>
   );
 }
 
-function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab }) {
+function Hub({
+  leagueId,
+  initialTab,
+  initialMarketTab,
+}: {
+  leagueId: string;
+  initialTab: HubTab;
+  initialMarketTab?: MarketTab;
+}) {
   const theme = useTheme();
   const { roundTick, tick } = useLeagueLive();
   const [tab, setTab] = useState<HubTab>(initialTab);
@@ -73,6 +99,8 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
     ) : (
       <EmptyState title="Escalação" description="Você não tem time nesta liga." />
     );
+  } else if (tab === 'mercado') {
+    body = <Market leagueId={leagueId} teamId={myTeam?.id ?? null} initialTab={initialMarketTab} />;
   } else if (tab === 'pontuacao') {
     body = (
       <RoundScores
@@ -91,7 +119,12 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
   }
 
   // Escalação aproveita a tela larga (campo e banco lado a lado); o resto fica estreito.
-  const maxWidth = tab === 'escalacao' ? MaxContentWidth * 1.75 : MaxContentWidth;
+  const maxWidth =
+    tab === 'escalacao'
+      ? MaxContentWidth * 1.75
+      : tab === 'mercado'
+        ? MaxContentWidth * 1.4
+        : MaxContentWidth;
 
   return (
     <ScrollView
@@ -113,17 +146,14 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
       </View>
       {champion ? <ChampionCard name={champion.name} mine={champion.isMine} /> : null}
       {beforeDraft ? null : (
-        <View style={styles.tabs}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabs}>
           {HUB_TABS.map((t) => (
-            <Chip
-              key={t}
-              grow
-              label={TAB_LABELS[t]}
-              selected={tab === t}
-              onPress={() => setTab(t)}
-            />
+            <Chip key={t} label={TAB_LABELS[t]} selected={tab === t} onPress={() => setTab(t)} />
           ))}
-        </View>
+        </ScrollView>
       )}
       {body}
     </ScrollView>
@@ -141,6 +171,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingBottom: Spacing.six,
   },
-  tabs: { flexDirection: 'row', gap: Spacing.one },
+  tabs: { flexDirection: 'row', gap: Spacing.one, flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

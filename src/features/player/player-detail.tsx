@@ -148,9 +148,14 @@ function OwnerCard({ data, leagueId }: { data: PlayerDetailDto; leagueId: string
       </ThemedText>
       {!owner ? (
         <Button
-          title="Free agency"
+          title="Mercado"
           variant="secondary"
-          onPress={() => router.push({ pathname: '/free-agency', params: { liga: leagueId } })}
+          onPress={() =>
+            router.push({
+              pathname: '/liga/[id]',
+              params: { id: leagueId, aba: 'mercado', mercado: 'livres' },
+            })
+          }
         />
       ) : null}
     </ThemedView>

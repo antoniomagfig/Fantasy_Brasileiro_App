@@ -26,12 +26,7 @@ export function OrderBoard({ draft, myTeamId, onDrawOrder, drawing }: OrderBoard
   const teams = draft.order.length;
   const started = draft.status !== 'not_scheduled' && draft.status !== 'scheduled';
   const drawButton = onDrawOrder ? (
-    <Button
-      title={teams === 0 ? 'Sortear a ordem agora' : 'Sortear de novo'}
-      variant={teams === 0 ? 'primary' : 'secondary'}
-      loading={drawing}
-      onPress={onDrawOrder}
-    />
+    <Button title="Sortear a ordem agora" loading={drawing} onPress={onDrawOrder} />
   ) : null;
 
   if (teams === 0) {

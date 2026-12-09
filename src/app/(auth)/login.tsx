@@ -17,6 +17,8 @@ export default function LoginScreen() {
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [teamName, setTeamName] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null);
 
@@ -25,13 +27,20 @@ export default function LoginScreen() {
       setMessage({ kind: 'error', text: 'Preencha e-mail e senha.' });
       return;
     }
+    if (mode === 'signUp' && (!displayName.trim() || !teamName.trim())) {
+      setMessage({ kind: 'error', text: 'Preencha seu nome e o nome do seu time.' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
       if (mode === 'signIn') {
         await signIn(email.trim(), password);
       } else {
-        const { needsConfirmation } = await signUp(email.trim(), password);
+        const { needsConfirmation } = await signUp(email.trim(), password, {
+          displayName: displayName.trim(),
+          teamName: teamName.trim(),
+        });
         if (needsConfirmation) {
           setMessage({
             kind: 'info',
@@ -70,6 +79,26 @@ export default function LoginScreen() {
             </ThemedView>
           )}
 
+          {mode === 'signUp' && (
+            <>
+              <TextField
+                label="Seu nome"
+                value={displayName}
+                onChangeText={setDisplayName}
+                autoComplete="name"
+                textContentType="name"
+                maxLength={40}
+                placeholder="Como os outros times vão te ver"
+              />
+              <TextField
+                label="Nome do seu time"
+                value={teamName}
+                onChangeText={setTeamName}
+                maxLength={30}
+                placeholder="Ex.: Os Boleiros"
+              />
+            </>
+          )}
           <TextField
             label="E-mail"
             value={email}

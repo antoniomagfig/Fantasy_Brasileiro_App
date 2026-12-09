@@ -310,15 +310,15 @@ function DraftOrderSummary({
         Enquanto espera, marque seus favoritos na sala do draft: se o seu tempo acabar, a escolha
         automática pega o primeiro da sua lista que estiver livre.
       </ThemedText>
-      {isCommissioner ? (
+      {isCommissioner && !drawn ? (
         <View style={styles.wrap}>
-          <Button
-            title={drawn ? 'Sortear de novo' : 'Sortear a ordem'}
-            variant="secondary"
-            loading={busy}
-            onPress={onDraw}
-          />
+          <Button title="Sortear a ordem" variant="secondary" loading={busy} onPress={onDraw} />
         </View>
+      ) : null}
+      {drawn ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          A ordem já foi sorteada e não muda mais. Quem entrar agora vai para o fim da fila.
+        </ThemedText>
       ) : null}
     </View>
   );

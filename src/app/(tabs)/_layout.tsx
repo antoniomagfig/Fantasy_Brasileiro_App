@@ -1,9 +1,7 @@
-import { router, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Pressable, type ColorValue } from 'react-native';
+import type { ColorValue } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorValue }) {
@@ -21,14 +19,6 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
-        headerRight: () => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/perfil')}
-            style={{ paddingHorizontal: Spacing.three }}>
-            <ThemedText type="link">Conta</ThemedText>
-          </Pressable>
-        ),
       }}>
       <Tabs.Screen
         name="index"
@@ -40,33 +30,25 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="meu-time"
+        name="tabela"
         options={{
-          title: 'Meu time',
-          tabBarIcon: ({ color }) => (
-            <TabIcon name={{ ios: 'tshirt', android: 'apparel', web: 'apparel' }} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="free-agency"
-        options={{
-          title: 'Free agency',
+          title: 'Tabela',
+          headerTitle: 'Brasileirão',
           tabBarIcon: ({ color }) => (
             <TabIcon
-              name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }}
+              name={{ ios: 'list.number', android: 'leaderboard', web: 'leaderboard' }}
               color={color}
             />
           ),
         }}
       />
       <Tabs.Screen
-        name="tabela"
+        name="perfil"
         options={{
-          title: 'Tabela',
+          title: 'Perfil',
           tabBarIcon: ({ color }) => (
             <TabIcon
-              name={{ ios: 'list.number', android: 'leaderboard', web: 'leaderboard' }}
+              name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }}
               color={color}
             />
           ),
