@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { ChevronIcons } from '@/components/icon-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -84,9 +86,7 @@ export function Account() {
                 {league.isCommissioner ? ' · comissário' : ''}
               </ThemedText>
             </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              ›
-            </ThemedText>
+            <SymbolView name={ChevronIcons.right} size={18} tintColor={theme.textSecondary} />
           </Pressable>
         ))}
       </ThemedView>
@@ -143,7 +143,7 @@ function ProfileCard({
 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="subtitle">Perfil</ThemedText>
+      <ThemedText type="subtitle">Seus dados</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {email ? `Conta ${email}. ` : devMode ? 'Modo dev, sem conta. ' : ''}O seu nome aparece para
         os outros times da liga.
