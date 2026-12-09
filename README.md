@@ -19,6 +19,18 @@ npm start              # QR code para o Expo Go no celular
 
 Sem as variáveis do Supabase, o app abre, avisa no login e oferece **Entrar sem conta (modo dev)**, que só existe em desenvolvimento.
 
+## Esqueci minha senha
+
+O login tem o link **Esqueci minha senha** (`/esqueci-senha`), que chama `resetPasswordForEmail` do Supabase. O email traz um link que volta para `/redefinir-senha`: na web é a rota do site, no celular é o deep link `fantasybrasileirao://redefinir-senha` (no Expo Go, `exp://IP:8081/--/redefinir-senha`). Ao abrir o link, o app entra numa sessão de recuperação e só mostra a tela de nova senha até ela ser trocada.
+
+Para funcionar, no painel do Supabase (Authentication > URL Configuration > Redirect URLs) libere:
+
+- `http://localhost:8081/redefinir-senha` (web local) e a URL do site em produção com `/redefinir-senha`;
+- `fantasybrasileirao://**` (build do app);
+- `exp://**` (Expo Go, só em desenvolvimento).
+
+O SMTP padrão do Supabase só manda email para membros do projeto e tem limite baixo por hora. Para uso real, configure um SMTP próprio (por exemplo Resend) em Authentication > Emails > SMTP Settings.
+
 ## Testando no celular (Expo Go)
 
 No celular, `localhost` é o próprio celular, não o seu computador. Para o app falar com a API que roda na sua máquina:

@@ -36,9 +36,12 @@ export default function RootLayout() {
   );
 }
 
-/** Quem não está logado só vê o grupo (auth); quem está, só vê as abas. */
+/**
+ * Quem não está logado só vê o grupo (auth); quem está, só vê as abas. Quem
+ * abriu o link de redefinir senha fica preso na tela de nova senha até trocá-la.
+ */
 function RootNavigator() {
-  const { signedIn, loading } = useAuth();
+  const { signedIn, loading, recovering } = useAuth();
   usePendingInvite(signedIn);
 
   useEffect(() => {
@@ -49,7 +52,7 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={signedIn && !recovering}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="liga/nova" options={{ headerShown: true, headerBackTitle: 'Ligas' }} />
         <Stack.Screen
@@ -69,9 +72,11 @@ function RootNavigator() {
           options={{ headerShown: true, headerBackTitle: 'Liga' }}
         />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!signedIn && !recovering}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Fora dos guardas: o link do email precisa abrir logado ou não. */}
+      <Stack.Screen name="redefinir-senha" />
     </Stack>
   );
 }
