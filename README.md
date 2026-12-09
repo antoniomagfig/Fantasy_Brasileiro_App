@@ -33,12 +33,14 @@ O SMTP padrão do Supabase só manda email para membros do projeto e tem limite 
 
 ## Testando no celular (Expo Go)
 
+Para notificações push, veja [Notificações push](#notificações-push): elas precisam de um development build.
+
 No celular, `localhost` é o próprio celular, não o seu computador. Para o app falar com a API que roda na sua máquina:
 
 1. Celular e computador na **mesma rede Wi-Fi** (rede de visitante ou com "isolamento de clientes" não serve).
 2. Descubra o IP do computador na rede. O jeito mais fácil: rode `npm start` e veja o endereço embaixo do QR code (`exp://192.168.0.10:8081`). Ou: `ipconfig` no Windows (Endereço IPv4), `ipconfig getifaddr en0` no macOS, `hostname -I` no Linux.
 3. No `.env`, aponte a API para esse IP: `EXPO_PUBLIC_API_URL=http://192.168.0.10:3000`.
-4. Reinicie limpando o cache, para o valor novo entrar no bundle: `npx expo start -c`. Leia o QR code com o Expo Go.
+4. Reinicie limpando o cache, para o valor novo entrar no bundle: `npm start -- -c`. Leia o QR code com o Expo Go.
 5. Na aba **Ligas**, o cartão "API" mostra a URL usada e diz **Conectado** quando dá certo. Se der erro, a mensagem aparece ali.
 
 O que o backend precisa para isso funcionar. O `main.ts` atual do backend já escuta em todas as interfaces e libera CORS, então hoje só o firewall pode atrapalhar:
@@ -49,6 +51,22 @@ O que o backend precisa para isso funcionar. O `main.ts` atual do backend já es
 - **HTTP sem TLS:** em desenvolvimento o Expo Go aceita `http://` para IPs da rede local. Um build de produção vai precisar de `https://`.
 
 Se a rede não deixar o celular ver o computador, use um túnel (`npx expo start --tunnel` só cobre o Metro, não a API). Para a API, algo como `ngrok http 3000` e a URL `https://...` dele no `EXPO_PUBLIC_API_URL`.
+
+## Notificações push
+
+O app registra o token do Expo no backend depois do login (pede a permissão na primeira vez) e tira o token ao sair da conta. Tocar numa notificação abre a tela certa: sala do draft ("sua vez"), aba Trocas da free agency (proposta recebida ou aceita) ou a escalação (lembrete antes da trava da rodada). O envio é do backend, pelo Expo Push Service. Código em `src/features/notifications`.
+
+**No Android, push não funciona no Expo Go** (desde o SDK 53). Para testar, use um development build:
+
+1. Uma vez: `npx eas-cli@latest login` e `npx eas-cli@latest init`. O `init` cria o projeto no EAS e grava o `extra.eas.projectId` no `app.json`; sem ele o app não pede token.
+2. Credencial do FCM (uma vez): crie um projeto no Firebase com o pacote `com.antoniomagfig.fantasybrasileirao`, gere a chave da conta de serviço (Configurações do projeto → Contas de serviço) e suba com `npx eas-cli@latest credentials` → Android → Google Service Account Key for Push Notifications (FCM V1). O app não usa o SDK do Firebase.
+3. `npx eas-cli@latest build --profile development --platform android` e instale o APK pelo link que o EAS mostra.
+4. `npm run start:dev-client` e abra o app instalado (não o Expo Go). O resto do fluxo (IP do computador no `.env`) é igual ao Expo Go.
+5. Faça login, aceite a permissão e confira no banco: `select * from push_tokens`. Para mandar um teste sem esperar um evento: a [ferramenta de push da Expo](https://expo.dev/notifications) com o token do banco.
+
+No iPhone o Expo Go também não serve para push remoto de um projeto próprio; o caminho é o mesmo, com `--platform ios` (precisa de conta paga da Apple).
+
+`npm start` continua abrindo no Expo Go (`--go`), porque o `expo-dev-client` instalado mudaria o padrão. Na web não há push.
 
 ## Variáveis de ambiente
 

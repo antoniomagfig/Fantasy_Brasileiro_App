@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { Colors } from '@/constants/theme';
 import { usePendingInvite } from '@/features/leagues/pending-invite';
+import { usePushNotifications } from '@/features/notifications/use-push-notifications';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 
@@ -41,8 +42,10 @@ export default function RootLayout() {
  * abriu o link de redefinir senha fica preso na tela de nova senha até trocá-la.
  */
 function RootNavigator() {
-  const { signedIn, loading, recovering } = useAuth();
+  const { signedIn, loading, recovering, session } = useAuth();
   usePendingInvite(signedIn);
+  // Na sessão de recuperação de senha o usuário ainda não entrou de verdade.
+  usePushNotifications(loading || recovering ? null : (session?.user.id ?? null));
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
