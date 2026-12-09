@@ -71,6 +71,7 @@ function RootNavigator() {
           name="liga/[id]/confronto/[matchupId]"
           options={{ headerShown: true, headerBackTitle: 'Liga' }}
         />
+        <Stack.Screen name="perfil" options={{ headerShown: true, headerBackTitle: 'Voltar' }} />
         <Stack.Screen
           name="liga/[id]/ajustes"
           options={{ headerShown: true, headerBackTitle: 'Liga' }}
