@@ -2,7 +2,7 @@
 
 App do fantasy com draft do Brasileirão, em Expo (React Native) com Expo Router e TypeScript. Roda em iOS, Android e navegador.
 
-Por enquanto tem: login com Supabase Auth, a lista de ligas do usuário, a sala do draft ao vivo (`/liga/[id]/draft`) e o cliente tipado da API. Meu time, Free agency e Tabela ainda são telas vazias.
+Por enquanto tem: login com Supabase Auth, a lista de ligas do usuário, criar liga (`/liga/nova`), entrar por convite (`/liga/entrar?codigo=X`, também pelo link compartilhado), a página da liga antes do draft (convite, times, regras, marcar ou começar o draft), a sala do draft ao vivo (`/liga/[id]/draft`) e o cliente tipado da API. Meu time, Free agency e Tabela ainda são telas vazias.
 
 A sala do draft escuta o canal privado `draft:{league_id}` do Supabase Realtime. Sem Supabase configurado (modo dev), ou se o canal cair, ela refaz o GET do draft a cada 3 s.
 
