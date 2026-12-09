@@ -21,13 +21,16 @@ const ACTIVE: MyLeagueDto['status'][] = ['regular', 'playoffs', 'finished'];
  */
 export function LeaguePicker({
   emptyTitle,
+  initialLeagueId,
   children,
 }: {
   emptyTitle: string;
+  /** Liga que abre primeiro (ex.: vinda de uma notificação). */
+  initialLeagueId?: string;
   children(league: MyLeagueDto & { teamId: string | null }): ReactNode;
 }) {
   const me = useApi(() => api.meMe(), 'me');
-  const [selected, setSelected] = useState<string | null>(lastLeagueId);
+  const [selected, setSelected] = useState<string | null>(initialLeagueId ?? lastLeagueId);
 
   if (!me.data) {
     return me.error ? (
