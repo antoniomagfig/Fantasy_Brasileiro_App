@@ -414,7 +414,7 @@
             }
           },
           "409": {
-            "description": "SEASON_NOT_SYNCED, ROUNDS_DONT_FIT ou START_ROUND_PASSED",
+            "description": "SEASON_NOT_SYNCED, ROUNDS_DONT_FIT, START_ROUND_PASSED ou NO_OPEN_ROUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -633,7 +633,7 @@
             }
           },
           "409": {
-            "description": "LEAGUE_NOT_IN_SETUP, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT ou START_ROUND_PASSED",
+            "description": "LEAGUE_NOT_IN_SETUP, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT, START_ROUND_PASSED ou NO_OPEN_ROUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -2115,7 +2115,7 @@
     },
     "/v1/leagues/{id}/matchups": {
       "get": {
-        "description": "Placar parcial (live) ou final. Sem round, a rodada em andamento da liga, senão a próxima. Realtime: round_locked e round_closed no canal privado league:{league_id}; scores_updated (placar parcial ou final dos confrontos) no canal live:{league_id}. Só membros da liga escutam.",
+        "description": "Placar parcial (live) ou final. Sem round, a rodada em andamento da liga, senão a próxima. Realtime: round_locked, round_closed, playoffs_updated e league_finished no canal privado league:{league_id}; scores_updated (placar parcial ou final dos confrontos) no canal live:{league_id}. Só membros da liga escutam.",
         "operationId": "CompetitionController_matchups",
         "parameters": [
           {
@@ -2177,6 +2177,63 @@
           }
         ],
         "summary": "Confrontos de uma rodada",
+        "tags": [
+          "competition"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/playoffs": {
+      "get": {
+        "description": "Top 4 (semi 1x4 e 2x3, depois final) ou top 8 com quartas (1x8, 4x5, 3x6, 2x7). Gerada no fechamento da última rodada da fase de liga; cada fase é a rodada seguinte à anterior. Empate: avança a melhor campanha (menor seed). Correção de scout antes da trava da fase seguinte refaz a chave. Na fase de mata-mata ninguém troca; times vivos dispensam e contratam; eliminados ficam congelados. Realtime: playoffs_updated e league_finished no canal league:{league_id}.",
+        "operationId": "CompetitionController_playoffs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayoffsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chave do mata-mata",
         "tags": [
           "competition"
         ]
@@ -2380,6 +2437,112 @@
           }
         ],
         "summary": "Recalcula pontos, confrontos e classificação de uma rodada",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/v1/internal/replay/reset": {
+      "post": {
+        "description": "Só com SEASON_REPLAY=true. As rodadas a partir de `from` voltam a scheduled sem locks_at, então dá para criar liga e fazer o draft. Recusa (409 REPLAY_ROUNDS_PLAYED) se alguma liga já jogou uma delas. Vale para todas as ligas do banco.",
+        "operationId": "InternalReplayController_reset",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResetResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço ou REPLAY_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replay: reabre as rodadas da temporada atual",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/v1/internal/replay/advance": {
+      "post": {
+        "description": "Só com SEASON_REPLAY=true. Trava a próxima rodada (escalações congeladas, confrontos ao vivo) e, com os jogos terminados no provedor, fecha com os scouts já importados: substituições, classificação e mata-mata. Os scouts vêm de `npm run sync:rounds`.",
+        "operationId": "InternalReplayController_advance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayAdvanceResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço ou REPLAY_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replay: joga a próxima rodada",
         "tags": [
           "internal"
         ]
@@ -3073,6 +3236,7 @@
               "LEAGUE_NOT_IN_SETUP",
               "LEAGUE_FULL",
               "LEAGUE_FINISHED",
+              "PHASE_NOT_ALLOWED",
               "ALREADY_IN_LEAGUE",
               "INVALID_INVITE",
               "SIZE_BELOW_TEAMS",
@@ -3081,6 +3245,9 @@
               "COMMISSIONER_CANNOT_LEAVE",
               "UNKNOWN_SCOUT",
               "START_ROUND_PASSED",
+              "NO_OPEN_ROUND",
+              "REPLAY_DISABLED",
+              "REPLAY_ROUNDS_PLAYED",
               "AUTH_NOT_CONFIGURED",
               "NOT_ENOUGH_TEAMS",
               "DRAFT_ALREADY_STARTED",
@@ -3414,6 +3581,10 @@
           "isCommissioner": {
             "type": "boolean",
             "description": "Time do comissário"
+          },
+          "eliminated": {
+            "type": "boolean",
+            "description": "Fora do mata-mata ou eliminado nele: elenco e escalação congelados"
           }
         },
         "required": [
@@ -3423,7 +3594,8 @@
           "ownerName",
           "draftSlot",
           "isMine",
-          "isCommissioner"
+          "isCommissioner",
+          "eliminated"
         ]
       },
       "LeagueDto": {
@@ -3473,6 +3645,12 @@
               "$ref": "#/components/schemas/TeamDto"
             }
           },
+          "championTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Vencedor da final; preenchido quando a liga termina"
+          },
           "createdAt": {
             "type": "string"
           }
@@ -3487,6 +3665,7 @@
           "inviteCode",
           "settings",
           "teams",
+          "championTeamId",
           "createdAt"
         ]
       },
@@ -4430,9 +4609,11 @@
             "enum": [
               "round_locked",
               "round_closed",
-              "scores_updated"
+              "scores_updated",
+              "playoffs_updated",
+              "league_finished"
             ],
-            "description": "round_locked e round_closed no canal league:{league_id}; scores_updated no canal live:{league_id}."
+            "description": "round_locked, round_closed, playoffs_updated (chave do mata-mata mudou: recarregue /playoffs) e league_finished (championTeamId) no canal league:{league_id}; scores_updated no canal live:{league_id}."
           },
           "payload": {
             "type": "object",
@@ -4458,12 +4639,19 @@
             "type": "number",
             "nullable": true,
             "example": 54.3
+          },
+          "seed": {
+            "type": "number",
+            "nullable": true,
+            "example": 1,
+            "description": "Mata-mata: posição na classificação da fase de liga (empate avança o menor). Nulo na fase de liga."
           }
         },
         "required": [
           "teamId",
           "teamName",
-          "points"
+          "points",
+          "seed"
         ]
       },
       "MatchupDto": {
@@ -4508,11 +4696,16 @@
               }
             ]
           },
+          "bracketSlot": {
+            "type": "number",
+            "nullable": true,
+            "description": "Mata-mata: posição na chave da fase; vencedores de 2k-1 e 2k se enfrentam no slot k da fase seguinte"
+          },
           "winnerTeamId": {
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "null em empate, folga ou antes do fim"
+            "description": "null antes do fim, e na fase de liga em empate ou folga. No mata-mata o empate vai para a melhor campanha."
           }
         },
         "required": [
@@ -4522,7 +4715,84 @@
           "status",
           "home",
           "away",
+          "bracketSlot",
           "winnerTeamId"
+        ]
+      },
+      "PlayoffStageDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "quarter",
+              "semi",
+              "final"
+            ]
+          },
+          "round": {
+            "type": "number",
+            "nullable": true,
+            "example": 10,
+            "description": "Rodada do Brasileirão da fase; null até a tabela da fase de liga existir"
+          },
+          "matchups": {
+            "description": "Vazia até a fase anterior (ou a fase de liga) terminar",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchupDto"
+            }
+          }
+        },
+        "required": [
+          "stage",
+          "round",
+          "matchups"
+        ]
+      },
+      "PlayoffsDto": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "semi",
+              "quarters"
+            ]
+          },
+          "teams": {
+            "type": "number",
+            "example": 4,
+            "description": "Times que vão ao mata-mata"
+          },
+          "leagueStatus": {
+            "type": "string",
+            "enum": [
+              "setup",
+              "drafting",
+              "regular",
+              "playoffs",
+              "finished"
+            ]
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayoffStageDto"
+            }
+          },
+          "championTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "format",
+          "teams",
+          "leagueStatus",
+          "stages",
+          "championTeamId"
         ]
       },
       "StandingDto": {
@@ -4678,6 +4948,79 @@
           "closed"
         ]
       },
+      "ReplayResetResultDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "example": 2026
+          },
+          "from": {
+            "type": "number",
+            "example": 1
+          },
+          "reopened": {
+            "type": "number",
+            "description": "Rodadas reabertas",
+            "example": 38
+          }
+        },
+        "required": [
+          "season",
+          "from",
+          "reopened"
+        ]
+      },
+      "ReplayAdvanceResultDto": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number",
+            "example": 1
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "A rodada travou nesta chamada"
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "A rodada fechou nesta chamada"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "locked",
+              "live",
+              "closed",
+              "settled"
+            ]
+          },
+          "leagues": {
+            "type": "number",
+            "description": "Ligas pontuadas"
+          },
+          "scoutRows": {
+            "type": "number",
+            "description": "Scouts importados da rodada"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "round",
+          "locked",
+          "closed",
+          "status",
+          "leagues",
+          "scoutRows",
+          "warnings"
+        ]
+      },
       "RoundDto": {
         "type": "object",
         "properties": {
@@ -4736,13 +5079,18 @@
           "serverNow": {
             "type": "string",
             "description": "Hora do servidor, para o app corrigir o relógio"
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "Modo replay ligado (SEASON_REPLAY): calendário simulado, só em desenvolvimento"
           }
         },
         "required": [
           "year",
           "provider",
           "nextRound",
-          "serverNow"
+          "serverNow",
+          "replay"
         ]
       },
       "ClubDto": {

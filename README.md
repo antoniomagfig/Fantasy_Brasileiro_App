@@ -78,6 +78,10 @@ try {
 
 Os nomes vêm do Swagger: `DataController_matches` com a tag `data` vira `dataMatches`. Para um endpoint que ainda não está no Swagger, use a instância direto: `http.get<Tipo>('/rota')`.
 
+## Testar fora da temporada
+
+Com a temporada do Brasileirão encerrada não há rodada aberta: a tela de criar liga mostra "Nenhuma rodada aberta" e o botão fica desligado. Para testar o fluxo inteiro (liga, draft, escalação, pontuação, mata-mata) com rodadas passadas, ligue o modo replay no backend (`SEASON_REPLAY=true`, só em desenvolvimento) e siga a seção "Testar fora da temporada" do README da API. Com ele ligado, a tela de criar liga avisa que está em modo de teste.
+
 ## Estrutura
 
 ```
