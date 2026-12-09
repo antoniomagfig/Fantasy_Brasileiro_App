@@ -157,6 +157,7 @@ export const ApiErrorDtoCode = {
   DRAFT_NOT_PAUSED: 'DRAFT_NOT_PAUSED',
   DRAFT_FINISHED: 'DRAFT_FINISHED',
   ORDER_ALREADY_DRAWN: 'ORDER_ALREADY_DRAWN',
+  ORDER_NOT_DRAWN: 'ORDER_NOT_DRAWN',
   SCHEDULE_IN_PAST: 'SCHEDULE_IN_PAST',
   NOT_ON_CLOCK: 'NOT_ON_CLOCK',
   NOT_YOUR_TURN: 'NOT_YOUR_TURN',
@@ -2084,7 +2085,7 @@ export const leaguesGet = (id: string, options?: SecondParameter<typeof request<
 };
 
 /**
- * Nome, tamanho, rodada de início, mata-mata, tempo por escolha e limite de contratações. Só antes do draft.
+ * Tamanho, rodada de início, mata-mata, tempo por escolha e tamanho do elenco: só antes do draft. O nome muda até a liga acabar (corpo só com name).
  * @summary Comissário muda a configuração
  */
 export const leaguesUpdate = (
@@ -2232,7 +2233,7 @@ export const draftDrawOrder = (
 };
 
 /**
- * Usa a ordem já sorteada (ou sorteia agora, se ninguém sorteou), em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).
+ * Exige a ordem já sorteada (POST .../draft/order ou marcar a data; senão 409 ORDER_NOT_DRAWN), pelo menos 4 times (8 com quartas) e que a liga ainda caiba nas rodadas que restam (senão 409 ROUNDS_DONT_FIT). Usa a ordem em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).
  * @summary Comissário começa o draft (o único jeito de começar)
  */
 export const draftStart = (

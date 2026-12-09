@@ -33,8 +33,7 @@ export function OrderBoard({ draft, myTeamId, onDrawOrder, drawing }: OrderBoard
     return (
       <View style={styles.container}>
         <ThemedText themeColor="textSecondary">
-          A ordem ainda não foi sorteada. O comissário pode sortear antes do draft; se não sortear,
-          ela é sorteada quando o draft começar.
+          A ordem ainda não foi sorteada. O comissário sorteia antes de começar o draft.
         </ThemedText>
         {drawButton}
       </View>

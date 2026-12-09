@@ -38,6 +38,7 @@ export function WaitingRoom({
   const readyCount = teams.filter((t) => t.ready).length;
   const mine = teams.find((t) => t.teamId === myTeamId);
   const allReady = teams.length > 0 && readyCount === teams.length;
+  const orderDrawn = Boolean(draft.orderDrawnAt);
 
   let status: string;
   if (draft.waitingForCommissioner) {
@@ -117,11 +118,16 @@ export function WaitingRoom({
             title={allReady ? 'Todos prontos: começar o draft' : 'Começar o draft agora'}
             variant={allReady || draft.waitingForCommissioner ? 'primary' : 'secondary'}
             loading={busy}
+            disabled={!orderDrawn}
             onPress={onStart}
           />
         ) : null}
       </View>
-      {isCommissioner && !allReady ? (
+      {isCommissioner && !orderDrawn ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Sorteie a ordem primeiro, na aba Ordem.
+        </ThemedText>
+      ) : isCommissioner && !allReady ? (
         <ThemedText type="small" themeColor="textSecondary">
           Você pode começar mesmo sem todos prontos. Quem não estiver na sala tem a vez escolhida
           automaticamente quando o tempo acabar.

@@ -559,7 +559,7 @@
         ]
       },
       "patch": {
-        "description": "Nome, tamanho, rodada de início, mata-mata, tempo por escolha e limite de contratações. Só antes do draft.",
+        "description": "Tamanho, rodada de início, mata-mata, tempo por escolha e tamanho do elenco: só antes do draft. O nome muda até a liga acabar (corpo só com name).",
         "operationId": "LeaguesController_update",
         "parameters": [
           {
@@ -633,7 +633,7 @@
             }
           },
           "409": {
-            "description": "LEAGUE_NOT_IN_SETUP, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT, START_ROUND_PASSED ou NO_OPEN_ROUND",
+            "description": "LEAGUE_NOT_IN_SETUP, LEAGUE_FINISHED, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT, START_ROUND_PASSED ou NO_OPEN_ROUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -1347,7 +1347,7 @@
     },
     "/v1/leagues/{id}/draft/start": {
       "post": {
-        "description": "Usa a ordem já sorteada (ou sorteia agora, se ninguém sorteou), em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).",
+        "description": "Exige a ordem já sorteada (POST .../draft/order ou marcar a data; senão 409 ORDER_NOT_DRAWN), pelo menos 4 times (8 com quartas) e que a liga ainda caiba nas rodadas que restam (senão 409 ROUNDS_DONT_FIT). Usa a ordem em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).",
         "operationId": "DraftController_start",
         "parameters": [
           {
@@ -1401,7 +1401,7 @@
             }
           },
           "409": {
-            "description": "DRAFT_ALREADY_STARTED, NOT_ENOUGH_TEAMS ou PLAYOFF_FORMAT_NEEDS_8",
+            "description": "DRAFT_ALREADY_STARTED, NOT_ENOUGH_TEAMS, PLAYOFF_FORMAT_NEEDS_8, ORDER_NOT_DRAWN ou ROUNDS_DONT_FIT",
             "content": {
               "application/json": {
                 "schema": {
@@ -4477,6 +4477,7 @@
               "DRAFT_NOT_PAUSED",
               "DRAFT_FINISHED",
               "ORDER_ALREADY_DRAWN",
+              "ORDER_NOT_DRAWN",
               "SCHEDULE_IN_PAST",
               "NOT_ON_CLOCK",
               "NOT_YOUR_TURN",

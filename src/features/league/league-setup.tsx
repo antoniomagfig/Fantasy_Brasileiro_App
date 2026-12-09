@@ -122,6 +122,7 @@ function DraftCard({
   const now = useNow(15_000);
   const teamCount = league.teams.length;
   const enoughTeams = teamCount >= MIN_TEAMS;
+  const orderDrawn = Boolean(draft?.orderDrawnAt);
   const rawStatus = draft?.status ?? (league.status === 'drafting' ? 'live' : 'not_scheduled');
   // "Marcado" só com horário de verdade.
   const status = rawStatus === 'scheduled' && !draft?.scheduledAt ? 'not_scheduled' : rawStatus;
@@ -238,13 +239,18 @@ function DraftCard({
       ) : null}
 
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
+      {league.isCommissioner && !started && enoughTeams && !orderDrawn ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Sorteie a ordem primeiro para poder começar o draft.
+        </ThemedText>
+      ) : null}
 
       <View style={styles.wrap}>
         {league.isCommissioner && !started ? (
           <Button
             title="Começar o draft agora"
             loading={busy}
-            disabled={!enoughTeams}
+            disabled={!enoughTeams || !orderDrawn}
             onPress={() => void run(() => api.draftStart(league.id), openRoom)}
           />
         ) : null}
@@ -302,8 +308,8 @@ function DraftOrderSummary({
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
           {isCommissioner
-            ? 'Ainda não sorteada. Sorteie antes para todo mundo saber quando escolhe; se não, ela é sorteada quando o draft começar.'
-            : 'Ainda não sorteada. O comissário pode sortear antes; se não, ela é sorteada quando o draft começar.'}
+            ? 'Ainda não sorteada. Sorteie para todo mundo saber quando escolhe: o draft só começa com a ordem definida.'
+            : 'Ainda não sorteada. O comissário sorteia antes de começar o draft.'}
         </ThemedText>
       )}
       <ThemedText type="small" themeColor="textSecondary">
