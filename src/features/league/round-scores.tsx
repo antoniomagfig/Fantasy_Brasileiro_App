@@ -16,10 +16,12 @@ import { useLeagueLive } from './use-league-events';
 
 /** Pontos por jogador de um time numa rodada já travada. */
 export function RoundScores({
+  leagueId,
   schedule,
   teams,
   myTeamId,
 }: {
+  leagueId: string;
   schedule: readonly MatchupDto[];
   teams: readonly TeamDto[];
   myTeamId: string | null;
@@ -64,7 +66,7 @@ export function RoundScores({
         </View>
       </ScrollView>
       {result.data ? (
-        <TeamRoundView round={result.data} />
+        <TeamRoundView round={result.data} leagueId={leagueId} />
       ) : result.error ? (
         <ThemedText themeColor="textSecondary">{result.error.message}</ThemedText>
       ) : (

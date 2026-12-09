@@ -3758,6 +3758,72 @@
         ]
       }
     },
+    "/v1/players/{id}": {
+      "get": {
+        "description": "Jogo a jogo (jogos do clube e os que ele fez por outro clube), com scouts e pontos. Com league, os pontos seguem a tabela da liga e owner diz qual time da liga tem o jogador (null = livre); sem league, tabela padrão. Só valem os scouts da posição do jogador; jogo adiado não pontua.",
+        "operationId": "SportsController_player",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "league",
+            "required": false,
+            "in": "query",
+            "description": "Id da liga (só membros)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jogador não existe, ou a liga não existe ou não é sua",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ficha do jogador na temporada",
+        "tags": [
+          "sports"
+        ]
+      }
+    },
     "/v1/scoring/defaults": {
       "get": {
         "operationId": "SportsController_scoringDefaults",
@@ -6915,6 +6981,193 @@
           "total",
           "limit",
           "offset"
+        ]
+      },
+      "PlayerOwnerDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "Time da Ana"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "O time é do usuário"
+          }
+        },
+        "required": [
+          "teamId",
+          "teamName",
+          "isMine"
+        ]
+      },
+      "PlayerScoutDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "GOAL"
+          },
+          "shortCode": {
+            "type": "string",
+            "example": "G"
+          },
+          "name": {
+            "type": "string",
+            "example": "Gol"
+          },
+          "qty": {
+            "type": "number",
+            "example": 1
+          },
+          "points": {
+            "type": "number",
+            "example": 8,
+            "description": "qty × valor do scout (o da liga, com ?league, ou o padrão). 0 quando o scout não vale para a posição do jogador."
+          }
+        },
+        "required": [
+          "code",
+          "shortCode",
+          "name",
+          "qty",
+          "points"
+        ]
+      },
+      "PlayerRoundDto": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number",
+            "example": 38
+          },
+          "matchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "home": {
+            "type": "boolean",
+            "description": "O clube do jogador era o mandante"
+          },
+          "opponentShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "PAL"
+          },
+          "opponentBadgeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "kickoffAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "matchStatus": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "live",
+              "finished",
+              "postponed"
+            ]
+          },
+          "homeScore": {
+            "type": "number",
+            "nullable": true
+          },
+          "awayScore": {
+            "type": "number",
+            "nullable": true
+          },
+          "played": {
+            "type": "boolean",
+            "description": "Entrou em campo"
+          },
+          "points": {
+            "type": "number",
+            "nullable": true,
+            "example": 12.3,
+            "description": "Pontos no jogo; null antes de começar e em jogo adiado (não pontua)"
+          },
+          "scouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerScoutDto"
+            }
+          }
+        },
+        "required": [
+          "round",
+          "matchId",
+          "home",
+          "opponentShortName",
+          "opponentBadgeUrl",
+          "kickoffAt",
+          "matchStatus",
+          "homeScore",
+          "awayScore",
+          "played",
+          "points",
+          "scouts"
+        ]
+      },
+      "PlayerDetailDto": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerDto"
+          },
+          "leagueId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Liga usada na pontuação (null = tabela padrão)"
+          },
+          "owner": {
+            "nullable": true,
+            "description": "Com ?league: time da liga que tem o jogador (null = livre)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerOwnerDto"
+              }
+            ]
+          },
+          "totalPoints": {
+            "type": "number",
+            "example": 52.4
+          },
+          "roundsPlayed": {
+            "type": "number",
+            "example": 6,
+            "description": "Jogos em que entrou em campo"
+          },
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "example": 8.73
+          },
+          "rounds": {
+            "description": "Jogos do clube na temporada (e os que o jogador fez por outro clube), da rodada mais recente para a mais antiga",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerRoundDto"
+            }
+          }
+        },
+        "required": [
+          "player",
+          "leagueId",
+          "owner",
+          "totalPoints",
+          "roundsPlayed",
+          "average",
+          "rounds"
         ]
       },
       "ScoutTypeDto": {

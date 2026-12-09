@@ -20,7 +20,7 @@ export function MatchupScreen({ leagueId, matchupId }: { leagueId: string; match
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic">
-        <MatchupDetail matchupId={matchupId} myTeamId={myTeamId} />
+        <MatchupDetail leagueId={leagueId} matchupId={matchupId} myTeamId={myTeamId} />
       </ScrollView>
     </LeagueLiveProvider>
   );

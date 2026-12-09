@@ -16,9 +16,11 @@ const WIDE = 900;
 
 /** Confronto jogador por jogador: placar e a pontuação dos dois times. */
 export function MatchupDetail({
+  leagueId,
   matchupId,
   myTeamId,
 }: {
+  leagueId: string;
   matchupId: string;
   myTeamId: string | null;
 }) {
@@ -58,10 +60,10 @@ export function MatchupDetail({
       {wide ? (
         <View style={styles.columns}>
           <View style={styles.flex}>
-            <TeamRoundView round={home} />
+            <TeamRoundView round={home} leagueId={leagueId} />
           </View>
           <View style={styles.flex}>
-            <TeamRoundView round={away} />
+            <TeamRoundView round={away} leagueId={leagueId} />
           </View>
         </View>
       ) : (
@@ -80,7 +82,7 @@ export function MatchupDetail({
               onPress={() => setSide('away')}
             />
           </View>
-          <TeamRoundView round={shown === 'home' ? home : away} />
+          <TeamRoundView round={shown === 'home' ? home : away} leagueId={leagueId} />
         </>
       )}
     </View>

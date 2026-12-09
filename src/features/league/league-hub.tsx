@@ -75,7 +75,12 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
     );
   } else if (tab === 'pontuacao') {
     body = (
-      <RoundScores schedule={matchups} teams={league.data.teams} myTeamId={myTeam?.id ?? null} />
+      <RoundScores
+        leagueId={leagueId}
+        schedule={matchups}
+        teams={league.data.teams}
+        myTeamId={myTeam?.id ?? null}
+      />
     );
   } else if (tab === 'confrontos') {
     body = <Matchups leagueId={leagueId} schedule={matchups} myTeamId={myTeam?.id ?? null} />;

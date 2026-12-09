@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { RoundPlayerDto, TeamRoundDto } from '@/api/generated';
 import { ClubBadge } from '@/components/club-badge';
@@ -17,8 +18,10 @@ import { formatPoints } from './player-badge';
  * pontos e o banco. Quem entrou e quem saiu nas substituições automáticas
  * aparece marcado.
  */
-export function TeamRoundView({ round }: { round: TeamRoundDto }) {
+export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; leagueId?: string }) {
   const theme = useTheme();
+  // Toque no jogador abre a ficha dele (com a pontuação da liga).
+  const open = leagueId ? (playerId: string) => openPlayer(playerId, leagueId) : undefined;
   const starters = round.players.filter((p) => p.role === 'starter');
   const bench = round.players
     .filter((p) => p.role === 'bench')
@@ -63,6 +66,7 @@ export function TeamRoundView({ round }: { round: TeamRoundDto }) {
             }
             faded={Boolean(player && !player.counts)}
             showStatus={false}
+            onPress={player && open ? () => open(player.playerId) : undefined}
           />
         )}
       />
@@ -81,6 +85,7 @@ export function TeamRoundView({ round }: { round: TeamRoundDto }) {
               key={p.playerId}
               player={p}
               replaced={p.subbedInFor ? byId.get(p.subbedInFor)?.name : undefined}
+              onPress={open ? () => open(p.playerId) : undefined}
             />
           ))
         )}
@@ -89,7 +94,23 @@ export function TeamRoundView({ round }: { round: TeamRoundDto }) {
   );
 }
 
-function PlayerLine({ player, replaced }: { player: RoundPlayerDto; replaced?: string }) {
+/** Abre a ficha do jogador. */
+export function openPlayer(playerId: string, leagueId?: string) {
+  router.push({
+    pathname: '/jogador/[id]',
+    params: leagueId ? { id: playerId, liga: leagueId } : { id: playerId },
+  });
+}
+
+function PlayerLine({
+  player,
+  replaced,
+  onPress,
+}: {
+  player: RoundPlayerDto;
+  replaced?: string;
+  onPress?: () => void;
+}) {
   const theme = useTheme();
   const note = replaced
     ? `entrou no lugar de ${replaced}`
@@ -98,29 +119,35 @@ function PlayerLine({ player, replaced }: { player: RoundPlayerDto; replaced?: s
       : 'não entrou em campo';
 
   return (
-    <ThemedView
-      type="backgroundElement"
-      style={[styles.line, !player.counts && styles.faded]}
-      accessibilityLabel={`${player.name}, ${formatPoints(player.points)} pontos`}>
-      <ThemedText type="smallBold" style={styles.pos}>
-        {player.position}
-      </ThemedText>
-      <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={22} />
-      <View style={styles.flex}>
-        <ThemedText type="smallBold" numberOfLines={1}>
-          {player.name}
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.faded}>
+      <ThemedView
+        type="backgroundElement"
+        style={[styles.line, !player.counts && styles.faded]}
+        accessibilityLabel={`${player.name}, ${formatPoints(player.points)} pontos`}>
+        <ThemedText type="smallBold" style={styles.pos}>
+          {player.position}
         </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {player.clubShortName ?? ''}
-          {note ? ` · ${note}` : ''}
+        <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={22} />
+        <View style={styles.flex}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {player.name}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {player.clubShortName ?? ''}
+            {note ? ` · ${note}` : ''}
+          </ThemedText>
+        </View>
+        <ThemedText
+          type="smallBold"
+          style={{ color: player.counts ? theme.text : theme.textSecondary }}>
+          {formatPoints(player.points)}
         </ThemedText>
-      </View>
-      <ThemedText
-        type="smallBold"
-        style={{ color: player.counts ? theme.text : theme.textSecondary }}>
-        {formatPoints(player.points)}
-      </ThemedText>
-    </ThemedView>
+      </ThemedView>
+    </Pressable>
   );
 }
 
