@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { MyLeagueDto } from '@/api/generated';
+import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -18,33 +19,60 @@ const STATUS_LABELS: Record<MyLeagueDto['status'], string> = {
   finished: 'Encerrada',
 };
 
-/** Ligas do usuário (GET /v1/me), com atalho para a sala do draft e para a página da liga. */
+/** Ligas do usuário (GET /v1/me), com atalhos para a liga e o draft, e para criar ou entrar numa liga. */
 export function MyLeagues() {
   const theme = useTheme();
   const [leagues, setLeagues] = useState<MyLeagueDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    api
-      .meMe()
-      .then((me) => active && setLeagues(me.leagues))
-      .catch((err: unknown) => active && setError(toApiError(err).message));
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Recarrega ao voltar para a aba (depois de criar, entrar ou sair de uma liga).
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      api
+        .meMe()
+        .then((me) => {
+          if (!active) return;
+          setLeagues(me.leagues);
+          setError(null);
+        })
+        .catch((err: unknown) => active && setError(toApiError(err).message));
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
-  if (error) {
-    return <EmptyState title="Suas ligas" description={`Não deu para carregar: ${error}`} />;
+  const actions = (
+    <View style={styles.newActions}>
+      <Button title="Criar liga" style={styles.grow} onPress={() => router.push('/liga/nova')} />
+      <Button
+        title="Entrar com convite"
+        variant="secondary"
+        style={styles.grow}
+        onPress={() => router.push('/liga/entrar')}
+      />
+    </View>
+  );
+
+  if (error && !leagues) {
+    return (
+      <View style={styles.list}>
+        <EmptyState title="Suas ligas" description={`Não deu para carregar: ${error}`} />
+        {actions}
+      </View>
+    );
   }
   if (!leagues) return <ActivityIndicator />;
   if (leagues.length === 0) {
     return (
-      <EmptyState
-        title="Suas ligas"
-        description="Você ainda não está em nenhuma liga. Crie uma ou entre com um convite."
-      />
+      <View style={styles.list}>
+        <EmptyState
+          title="Suas ligas"
+          description="Você ainda não está em nenhuma liga. Crie uma e chame os amigos, ou entre com o código que o comissário te mandou."
+        />
+        {actions}
+      </View>
     );
   }
 
@@ -60,7 +88,20 @@ export function MyLeagues() {
               {l.isCommissioner ? ' · comissário' : ''}
             </ThemedText>
           </View>
-          {l.status === 'setup' || l.status === 'drafting' ? (
+          {l.status === 'setup' ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/liga/[id]', params: { id: l.id } })}
+              style={({ pressed }) => [
+                styles.action,
+                { backgroundColor: theme.primary },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+                Abrir liga
+              </ThemedText>
+            </Pressable>
+          ) : l.status === 'drafting' ? (
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/liga/[id]/draft', params: { id: l.id } })}
@@ -70,7 +111,7 @@ export function MyLeagues() {
                 pressed && styles.pressed,
               ]}>
               <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
-                {l.status === 'drafting' ? 'Entrar no draft' : 'Sala do draft'}
+                Entrar no draft
               </ThemedText>
             </Pressable>
           ) : (
@@ -103,12 +144,15 @@ export function MyLeagues() {
           )}
         </ThemedView>
       ))}
+      {actions}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: { gap: Spacing.two },
+  newActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
+  grow: { flexGrow: 1 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

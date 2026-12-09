@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { Colors } from '@/constants/theme';
+import { usePendingInvite } from '@/features/leagues/pending-invite';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 
@@ -38,6 +39,7 @@ export default function RootLayout() {
 /** Quem não está logado só vê o grupo (auth); quem está, só vê as abas. */
 function RootNavigator() {
   const { signedIn, loading } = useAuth();
+  usePendingInvite(signedIn);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -49,6 +51,11 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="liga/nova" options={{ headerShown: true, headerBackTitle: 'Ligas' }} />
+        <Stack.Screen
+          name="liga/entrar"
+          options={{ headerShown: true, headerBackTitle: 'Ligas' }}
+        />
         <Stack.Screen
           name="liga/[id]/draft"
           options={{ headerShown: true, headerBackTitle: 'Ligas' }}
