@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { unregisterPush } from '@/features/notifications/push';
 import { isSupabaseConfigured } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 
@@ -63,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         setDevMode(false);
         if (supabase) {
+          // Antes do signOut: a rota precisa do login. Nunca lança.
+          if (session) await unregisterPush();
           const { error } = await supabase.auth.signOut();
           if (error) throw error;
         }
