@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { LeagueSetup } from './league-setup';
 import { LineupEditor } from './lineup-editor';
 import { Matchups } from './matchups';
 import { RoundScores } from './round-scores';
@@ -62,12 +63,7 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
 
   let body: ReactNode;
   if (beforeDraft) {
-    body = (
-      <EmptyState
-        title={league.data.name}
-        description="Escalação, pontuação e confrontos começam quando o draft termina."
-      />
-    );
+    body = <LeagueSetup league={league.data} onChanged={() => void league.refresh()} />;
   } else if (tab === 'escalacao') {
     body = myTeam ? (
       <LineupEditor teamId={myTeam.id} />
