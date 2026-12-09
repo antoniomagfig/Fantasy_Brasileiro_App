@@ -3,9 +3,10 @@
  * Do not edit manually.
  * Fantasy Brasileirão API
  * API do fantasy com draft do Brasileirão
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import { request } from './http';
+import type { BodyType } from './http';
 export interface HealthDto {
   status: string;
 }
@@ -120,6 +121,713 @@ export interface PlayerRoundStats {
   unmappedScouts: PlayerRoundStatsUnmappedScouts;
 }
 
+export type ApiErrorDtoCode = (typeof ApiErrorDtoCode)[keyof typeof ApiErrorDtoCode];
+
+export const ApiErrorDtoCode = {
+  VALIDATION: 'VALIDATION',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  SEASON_NOT_SYNCED: 'SEASON_NOT_SYNCED',
+  LEAGUE_NOT_IN_SETUP: 'LEAGUE_NOT_IN_SETUP',
+  LEAGUE_FULL: 'LEAGUE_FULL',
+  LEAGUE_FINISHED: 'LEAGUE_FINISHED',
+  ALREADY_IN_LEAGUE: 'ALREADY_IN_LEAGUE',
+  INVALID_INVITE: 'INVALID_INVITE',
+  SIZE_BELOW_TEAMS: 'SIZE_BELOW_TEAMS',
+  ROUNDS_DONT_FIT: 'ROUNDS_DONT_FIT',
+  PLAYOFF_FORMAT_NEEDS_8: 'PLAYOFF_FORMAT_NEEDS_8',
+  COMMISSIONER_CANNOT_LEAVE: 'COMMISSIONER_CANNOT_LEAVE',
+  UNKNOWN_SCOUT: 'UNKNOWN_SCOUT',
+  START_ROUND_PASSED: 'START_ROUND_PASSED',
+  AUTH_NOT_CONFIGURED: 'AUTH_NOT_CONFIGURED',
+  NOT_ENOUGH_TEAMS: 'NOT_ENOUGH_TEAMS',
+  DRAFT_ALREADY_STARTED: 'DRAFT_ALREADY_STARTED',
+  DRAFT_NOT_LIVE: 'DRAFT_NOT_LIVE',
+  DRAFT_NOT_PAUSED: 'DRAFT_NOT_PAUSED',
+  DRAFT_FINISHED: 'DRAFT_FINISHED',
+  SCHEDULE_IN_PAST: 'SCHEDULE_IN_PAST',
+  NOT_ON_CLOCK: 'NOT_ON_CLOCK',
+  NOT_YOUR_TURN: 'NOT_YOUR_TURN',
+  PICK_EXPIRED: 'PICK_EXPIRED',
+  PLAYER_TAKEN: 'PLAYER_TAKEN',
+  PLAYER_NOT_AVAILABLE: 'PLAYER_NOT_AVAILABLE',
+  FORMATION_IMPOSSIBLE: 'FORMATION_IMPOSSIBLE',
+  INTERNAL: 'INTERNAL',
+} as const;
+
+export type ApiErrorDtoDetailsItem = { [key: string]: unknown };
+
+export interface ApiErrorDto {
+  statusCode: number;
+  code: ApiErrorDtoCode;
+  message: string;
+  /** Detalhes de validação, quando houver */
+  details?: ApiErrorDtoDetailsItem[];
+}
+
+export interface ProfileDto {
+  id: string;
+  displayName: string;
+  /** @nullable */
+  avatarUrl: string | null;
+  timezone: string;
+}
+
+export type MyLeagueDtoStatus = (typeof MyLeagueDtoStatus)[keyof typeof MyLeagueDtoStatus];
+
+export const MyLeagueDtoStatus = {
+  setup: 'setup',
+  drafting: 'drafting',
+  regular: 'regular',
+  playoffs: 'playoffs',
+  finished: 'finished',
+} as const;
+
+export interface MyLeagueDto {
+  id: string;
+  name: string;
+  status: MyLeagueDtoStatus;
+  /** O usuário é o comissário */
+  isCommissioner: boolean;
+  /** @nullable */
+  teamId: string | null;
+  /** @nullable */
+  teamName: string | null;
+}
+
+export interface MeDto {
+  profile: ProfileDto;
+  leagues: MyLeagueDto[];
+}
+
+export interface UpdateMeDto {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  displayName?: string;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** Fuso IANA */
+  timezone?: string;
+}
+
+export type PushTokenBodyDtoPlatform =
+  (typeof PushTokenBodyDtoPlatform)[keyof typeof PushTokenBodyDtoPlatform];
+
+export const PushTokenBodyDtoPlatform = {
+  ios: 'ios',
+  android: 'android',
+  web: 'web',
+} as const;
+
+export interface PushTokenBodyDto {
+  token: string;
+  platform: PushTokenBodyDtoPlatform;
+}
+
+export type PushTokenDtoPlatform = (typeof PushTokenDtoPlatform)[keyof typeof PushTokenDtoPlatform];
+
+export const PushTokenDtoPlatform = {
+  ios: 'ios',
+  android: 'android',
+  web: 'web',
+} as const;
+
+export interface PushTokenDto {
+  token: string;
+  platform: PushTokenDtoPlatform;
+  lastSeenAt: string;
+}
+
+/**
+ * quarters só com 8 times ou mais
+ */
+export type CreateLeagueDtoPlayoffFormat =
+  (typeof CreateLeagueDtoPlayoffFormat)[keyof typeof CreateLeagueDtoPlayoffFormat];
+
+export const CreateLeagueDtoPlayoffFormat = {
+  semi: 'semi',
+  quarters: 'quarters',
+} as const;
+
+export interface CreateLeagueDto {
+  /**
+   * @minLength 3
+   * @maxLength 40
+   */
+  name: string;
+  /**
+   * Nome do time do comissário
+   * @minLength 1
+   * @maxLength 30
+   */
+  teamName: string;
+  /**
+   * @minimum 4
+   * @maximum 12
+   */
+  size?: number;
+  /**
+   * Rodada do Brasileirão em que a fase de liga começa. Padrão: a primeira ainda aberta.
+   * @minimum 1
+   * @maximum 38
+   */
+  startRound?: number;
+  /** quarters só com 8 times ou mais */
+  playoffFormat?: CreateLeagueDtoPlayoffFormat;
+  /**
+   * @minimum 15
+   * @maximum 60
+   */
+  pickSeconds?: number;
+  /**
+   * Contratações de free agency por rodada
+   * @minimum 0
+   * @maximum 10
+   */
+  faAddsPerRound?: number;
+}
+
+export type LeagueSettingsDtoPlayoffFormat =
+  (typeof LeagueSettingsDtoPlayoffFormat)[keyof typeof LeagueSettingsDtoPlayoffFormat];
+
+export const LeagueSettingsDtoPlayoffFormat = {
+  semi: 'semi',
+  quarters: 'quarters',
+} as const;
+
+export interface LeagueSettingsDto {
+  size: number;
+  startRound: number;
+  /** Última rodada da liga (final do mata-mata) */
+  endRound: number;
+  /** Rodadas da fase de liga */
+  leaguePhaseRounds: number;
+  playoffFormat: LeagueSettingsDtoPlayoffFormat;
+  pickSeconds: number;
+  faAddsPerRound: number;
+}
+
+export interface TeamDto {
+  id: string;
+  name: string;
+  /**
+   * Nulo = time abandonado
+   * @nullable
+   */
+  ownerId: string | null;
+  /** @nullable */
+  ownerName: string | null;
+  /**
+   * Posição sorteada no draft
+   * @nullable
+   */
+  draftSlot: number | null;
+  /** Time do usuário que fez a requisição */
+  isMine: boolean;
+  /** Time do comissário */
+  isCommissioner: boolean;
+}
+
+export type LeagueDtoStatus = (typeof LeagueDtoStatus)[keyof typeof LeagueDtoStatus];
+
+export const LeagueDtoStatus = {
+  setup: 'setup',
+  drafting: 'drafting',
+  regular: 'regular',
+  playoffs: 'playoffs',
+  finished: 'finished',
+} as const;
+
+export interface LeagueDto {
+  id: string;
+  name: string;
+  seasonYear: number;
+  status: LeagueDtoStatus;
+  commissionerId: string;
+  /** O usuário é o comissário */
+  isCommissioner: boolean;
+  /** Convite para novos times */
+  inviteCode: string;
+  settings: LeagueSettingsDto;
+  teams: TeamDto[];
+  createdAt: string;
+}
+
+export interface JoinLeagueDto {
+  /** Convite da liga ou código de repasse de um time */
+  inviteCode: string;
+  /**
+   * Ignorado quando o código é de repasse (o time já tem nome)
+   * @minLength 1
+   * @maxLength 30
+   */
+  teamName: string;
+}
+
+export interface JoinResultDto {
+  leagueId: string;
+  teamId: string;
+  /** Entrou por repasse, assumindo um time existente */
+  tookOver: boolean;
+}
+
+export type UpdateLeagueDtoPlayoffFormat =
+  (typeof UpdateLeagueDtoPlayoffFormat)[keyof typeof UpdateLeagueDtoPlayoffFormat];
+
+export const UpdateLeagueDtoPlayoffFormat = {
+  semi: 'semi',
+  quarters: 'quarters',
+} as const;
+
+export interface UpdateLeagueDto {
+  /**
+   * @minLength 3
+   * @maxLength 40
+   */
+  name?: string;
+  /**
+   * @minimum 4
+   * @maximum 12
+   */
+  size?: number;
+  /**
+   * @minimum 1
+   * @maximum 38
+   */
+  startRound?: number;
+  playoffFormat?: UpdateLeagueDtoPlayoffFormat;
+  /**
+   * @minimum 15
+   * @maximum 60
+   */
+  pickSeconds?: number;
+  /**
+   * @minimum 0
+   * @maximum 10
+   */
+  faAddsPerRound?: number;
+}
+
+export type ScoringItemDtoPositionsItem =
+  (typeof ScoringItemDtoPositionsItem)[keyof typeof ScoringItemDtoPositionsItem];
+
+export const ScoringItemDtoPositionsItem = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export interface ScoringItemDto {
+  scoutCode: string;
+  shortCode: string;
+  name: string;
+  points: number;
+  defaultPoints: number;
+  /** Posições que pontuam com este scout */
+  positions: ScoringItemDtoPositionsItem[];
+}
+
+export interface ScoringValueDto {
+  scoutCode: string;
+  /**
+   * @minimum -10
+   * @maximum 10
+   */
+  points: number;
+}
+
+export interface UpdateScoringDto {
+  /** @minItems 1 */
+  items: ScoringValueDto[];
+}
+
+export interface InviteCodeDto {
+  inviteCode: string;
+}
+
+export interface HandoverDto {
+  teamId: string;
+  /** Código de uso único; quem entrar com ele assume o time */
+  handoverCode: string;
+}
+
+export interface UpdateTeamDto {
+  /**
+   * @minLength 1
+   * @maxLength 30
+   */
+  name: string;
+}
+
+export type DraftEventDocDtoEvent =
+  (typeof DraftEventDocDtoEvent)[keyof typeof DraftEventDocDtoEvent];
+
+export const DraftEventDocDtoEvent = {
+  draft_scheduled: 'draft_scheduled',
+  draft_started: 'draft_started',
+  draft_start_failed: 'draft_start_failed',
+  pick_made: 'pick_made',
+  auto_draft_changed: 'auto_draft_changed',
+  draft_paused: 'draft_paused',
+  draft_resumed: 'draft_resumed',
+  draft_finished: 'draft_finished',
+} as const;
+
+/**
+ * Todo evento leva leagueId, status, version (sobe a cada mudança do draft), serverNow e, quando houver, currentPick.
+ */
+export type DraftEventDocDtoPayload = { [key: string]: unknown };
+
+export interface DraftEventDocDto {
+  event: DraftEventDocDtoEvent;
+  /** Todo evento leva leagueId, status, version (sobe a cada mudança do draft), serverNow e, quando houver, currentPick. */
+  payload?: DraftEventDocDtoPayload;
+}
+
+export interface CurrentPickDto {
+  pickNo: number;
+  /** Rodada do draft (1 a 18) */
+  round: number;
+  teamId: string;
+  /**
+   * Hora do servidor em que a vez expira; nulo com o draft pausado. Corrija pelo serverNow.
+   * @nullable
+   */
+  deadline: string | null;
+}
+
+export interface DraftOrderItemDto {
+  /** Posição sorteada (1 a N) */
+  slot: number;
+  teamId: string;
+  teamName: string;
+  /** @nullable */
+  ownerId: string | null;
+  /** Escolhe sozinho (modo automático ou abandonado) */
+  autoDraft: boolean;
+}
+
+export type DraftPickDtoPosition = (typeof DraftPickDtoPosition)[keyof typeof DraftPickDtoPosition];
+
+export const DraftPickDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export type DraftPickDtoMadeBy = (typeof DraftPickDtoMadeBy)[keyof typeof DraftPickDtoMadeBy];
+
+export const DraftPickDtoMadeBy = {
+  user: 'user',
+  auto: 'auto',
+} as const;
+
+export interface DraftPickDto {
+  pickNo: number;
+  round: number;
+  teamId: string;
+  playerId: string;
+  playerName: string;
+  position: DraftPickDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+  madeBy: DraftPickDtoMadeBy;
+  pickedAt: string;
+}
+
+export type DraftStateDtoStatus = (typeof DraftStateDtoStatus)[keyof typeof DraftStateDtoStatus];
+
+export const DraftStateDtoStatus = {
+  not_scheduled: 'not_scheduled',
+  scheduled: 'scheduled',
+  live: 'live',
+  paused: 'paused',
+  done: 'done',
+} as const;
+
+export interface DraftStateDto {
+  leagueId: string;
+  status: DraftStateDtoStatus;
+  /** @nullable */
+  scheduledAt: string | null;
+  /** @nullable */
+  startedAt: string | null;
+  /** @nullable */
+  finishedAt: string | null;
+  pickSeconds: number;
+  rosterSize: number;
+  /** times × 18 (0 antes do início) */
+  totalPicks: number;
+  /** @nullable */
+  currentPick: CurrentPickDto | null;
+  /**
+   * Tempo que sobrava na vez quando o draft foi pausado
+   * @nullable
+   */
+  pausedRemainingMs: number | null;
+  /** Relógio do servidor, para o app corrigir o cronômetro */
+  serverNow: string;
+  /** Ordem sorteada; vazia antes do início */
+  order: DraftOrderItemDto[];
+  picks: DraftPickDto[];
+}
+
+export interface ScheduleDraftDto {
+  /**
+   * Quando o draft começa sozinho. null desmarca (o comissário ainda pode iniciar na mão).
+   * @nullable
+   */
+  scheduledAt: string | null;
+}
+
+export interface MakePickDto {
+  /** Número da escolha que o app acha que está na vez. Se a vez já passou, a resposta é NOT_ON_CLOCK. */
+  pickNo: number;
+  playerId: string;
+}
+
+export type QueueItemDtoPosition = (typeof QueueItemDtoPosition)[keyof typeof QueueItemDtoPosition];
+
+export const QueueItemDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export interface QueueItemDto {
+  rank: number;
+  playerId: string;
+  name: string;
+  position: QueueItemDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+}
+
+export interface DraftQueueDto {
+  teamId: string;
+  autoDraft: boolean;
+  items: QueueItemDto[];
+}
+
+export interface ReplaceQueueDto {
+  /**
+   * Fila inteira, na ordem de preferência. Jogadores já escolhidos ou fora da Série A são descartados.
+   * @maxItems 200
+   */
+  playerIds: string[];
+}
+
+export interface AutoDraftDto {
+  /** Liga ou desliga o modo automático. Ligado, o time escolhe sozinho pela fila (ou pelos pontos da temporada anterior) assim que chega a vez. */
+  enabled: boolean;
+}
+
+export interface AutoDraftResultDto {
+  teamId: string;
+  autoDraft: boolean;
+}
+
+export type RoundDtoStatus = (typeof RoundDtoStatus)[keyof typeof RoundDtoStatus];
+
+export const RoundDtoStatus = {
+  scheduled: 'scheduled',
+  locked: 'locked',
+  live: 'live',
+  closed: 'closed',
+  settled: 'settled',
+} as const;
+
+export interface RoundDto {
+  number: number;
+  status: RoundDtoStatus;
+  /**
+   * Início do primeiro jogo que vale
+   * @nullable
+   */
+  locksAt: string | null;
+  /** @nullable */
+  faOpensAt: string | null;
+}
+
+export interface CurrentSeasonDto {
+  year: number;
+  provider: string;
+  /**
+   * Primeira rodada ainda não travada (nula com a temporada encerrada)
+   * @nullable
+   */
+  nextRound: RoundDto | null;
+  /** Hora do servidor, para o app corrigir o relógio */
+  serverNow: string;
+}
+
+export interface ClubDto {
+  id: string;
+  name: string;
+  shortName: string;
+  /** @nullable */
+  slug: string | null;
+}
+
+export type PlayerDtoPosition = (typeof PlayerDtoPosition)[keyof typeof PlayerDtoPosition];
+
+export const PlayerDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export type PlayerDtoStatus = (typeof PlayerDtoStatus)[keyof typeof PlayerDtoStatus];
+
+export const PlayerDtoStatus = {
+  active: 'active',
+  doubtful: 'doubtful',
+  injured: 'injured',
+  suspended: 'suspended',
+  left: 'left',
+} as const;
+
+export interface PlayerDto {
+  id: string;
+  name: string;
+  /** @nullable */
+  fullName: string | null;
+  position: PlayerDtoPosition;
+  status: PlayerDtoStatus;
+  /** @nullable */
+  clubId: string | null;
+  /** @nullable */
+  clubShortName: string | null;
+  gamesPlayed: number;
+}
+
+export interface PlayerPageDto {
+  items: PlayerDto[];
+  total: number;
+}
+
+export type ScoutTypeDtoPositionsItem =
+  (typeof ScoutTypeDtoPositionsItem)[keyof typeof ScoutTypeDtoPositionsItem];
+
+export const ScoutTypeDtoPositionsItem = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export interface ScoutTypeDto {
+  code: string;
+  shortCode: string;
+  name: string;
+  defaultPoints: number;
+  positions: ScoutTypeDtoPositionsItem[];
+}
+
+export interface PositionCountsDto {
+  GOL: number;
+  ZAG: number;
+  LAT: number;
+  MEI: number;
+  ATA: number;
+}
+
+export type FormationDtoCode = (typeof FormationDtoCode)[keyof typeof FormationDtoCode];
+
+export const FormationDtoCode = {
+  '3-4-3': '3-4-3',
+  '3-5-2': '3-5-2',
+  '4-3-3': '4-3-3',
+  '4-4-2': '4-4-2',
+  '4-5-1': '4-5-1',
+  '5-3-2': '5-3-2',
+  '5-4-1': '5-4-1',
+} as const;
+
+export interface FormationDto {
+  code: FormationDtoCode;
+  positions: PositionCountsDto;
+}
+
+export interface EntityCountsDto {
+  created: number;
+  updated: number;
+  /** Ignorados (ex.: clube ou jogador desconhecido) */
+  skipped: number;
+}
+
+export interface CatalogSyncResultDto {
+  season: number;
+  currentRound: number;
+  clubs: EntityCountsDto;
+  players: EntityCountsDto;
+  /** Jogadores que saíram da lista do provedor e viraram "left" */
+  playersLeft: number;
+  /** Partidas de todas as rodadas importadas */
+  matches: EntityCountsDto;
+  /** Rodadas importadas */
+  rounds: number[];
+}
+
+export interface RoundSyncResultDto {
+  season: number;
+  round: number;
+  matches: EntityCountsDto;
+  /** Participações gravadas (jogador × partida) */
+  appearances: number;
+  /** Linhas de scout gravadas */
+  scoutRows: number;
+  /** Estatísticas ignoradas (jogador ou partida desconhecidos) */
+  skippedStats: number;
+  /**
+   * Nova trava da rodada
+   * @nullable
+   */
+  locksAt: string | null;
+}
+
+export type SportsPlayersParams = {
+  offset?: number;
+  limit?: number;
+  includeLeft?: SportsPlayersIncludeLeft;
+  /** Parte do nome */
+  q?: unknown;
+  clubId?: string;
+  position?: SportsPlayersPosition;
+};
+
+export type SportsPlayersIncludeLeft =
+  (typeof SportsPlayersIncludeLeft)[keyof typeof SportsPlayersIncludeLeft];
+
+export const SportsPlayersIncludeLeft = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export type SportsPlayersPosition =
+  (typeof SportsPlayersPosition)[keyof typeof SportsPlayersPosition];
+
+export const SportsPlayersPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 export const healthCheck = (options?: SecondParameter<typeof request<HealthDto>>) => {
@@ -167,9 +875,455 @@ export const dataStats = (
   );
 };
 
+/**
+ * @summary Perfil e ligas do usuário
+ */
+export const meMe = (options?: SecondParameter<typeof request<MeDto>>) => {
+  return request<MeDto>({ url: `/v1/me`, method: 'GET' }, options);
+};
+
+/**
+ * @summary Muda nome, foto ou fuso
+ */
+export const meUpdate = (
+  updateMeDto: BodyType<UpdateMeDto>,
+  options?: SecondParameter<typeof request<ProfileDto>>,
+) => {
+  return request<ProfileDto>(
+    {
+      url: `/v1/me`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateMeDto,
+    },
+    options,
+  );
+};
+
+/**
+ * @summary Registra o token do Expo do aparelho
+ */
+export const meRegisterPushToken = (
+  pushTokenBodyDto: BodyType<PushTokenBodyDto>,
+  options?: SecondParameter<typeof request<PushTokenDto>>,
+) => {
+  return request<PushTokenDto>(
+    {
+      url: `/v1/me/push-tokens`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: pushTokenBodyDto,
+    },
+    options,
+  );
+};
+
+/**
+ * @summary Remove o token no logout
+ */
+export const meRemovePushToken = (
+  token: string,
+  options?: SecondParameter<typeof request<void>>,
+) => {
+  return request<void>({ url: `/v1/me/push-tokens/${token}`, method: 'DELETE' }, options);
+};
+
+/**
+ * Quem cria vira comissário e ganha o primeiro time. A pontuação da liga começa igual à tabela padrão.
+ * @summary Cria a liga
+ */
+export const leaguesCreate = (
+  createLeagueDto: BodyType<CreateLeagueDto>,
+  options?: SecondParameter<typeof request<LeagueDto>>,
+) => {
+  return request<LeagueDto>(
+    {
+      url: `/v1/leagues`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createLeagueDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Com o convite da liga, cria um time novo (só antes do draft). Com um código de repasse, assume o time repassado.
+ * @summary Entra numa liga pelo convite
+ */
+export const leaguesJoin = (
+  joinLeagueDto: BodyType<JoinLeagueDto>,
+  options?: SecondParameter<typeof request<JoinResultDto>>,
+) => {
+  return request<JoinResultDto>(
+    {
+      url: `/v1/leagues/join`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: joinLeagueDto,
+    },
+    options,
+  );
+};
+
+/**
+ * @summary Liga, configuração e times
+ */
+export const leaguesGet = (id: string, options?: SecondParameter<typeof request<LeagueDto>>) => {
+  return request<LeagueDto>({ url: `/v1/leagues/${id}`, method: 'GET' }, options);
+};
+
+/**
+ * Nome, tamanho, rodada de início, mata-mata, tempo por escolha e limite de contratações. Só antes do draft.
+ * @summary Comissário muda a configuração
+ */
+export const leaguesUpdate = (
+  id: string,
+  updateLeagueDto: BodyType<UpdateLeagueDto>,
+  options?: SecondParameter<typeof request<LeagueDto>>,
+) => {
+  return request<LeagueDto>(
+    {
+      url: `/v1/leagues/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateLeagueDto,
+    },
+    options,
+  );
+};
+
+/**
+ * @summary Tabela de pontuação da liga
+ */
+export const leaguesScoring = (
+  id: string,
+  options?: SecondParameter<typeof request<ScoringItemDto[]>>,
+) => {
+  return request<ScoringItemDto[]>({ url: `/v1/leagues/${id}/scoring`, method: 'GET' }, options);
+};
+
+/**
+ * Só antes do draft; cada valor de -10 a +10. Scouts não enviados mantêm o valor.
+ * @summary Comissário altera valores da pontuação
+ */
+export const leaguesUpdateScoring = (
+  id: string,
+  updateScoringDto: BodyType<UpdateScoringDto>,
+  options?: SecondParameter<typeof request<ScoringItemDto[]>>,
+) => {
+  return request<ScoringItemDto[]>(
+    {
+      url: `/v1/leagues/${id}/scoring`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateScoringDto,
+    },
+    options,
+  );
+};
+
+/**
+ * @summary Comissário gera um convite novo (o anterior deixa de valer)
+ */
+export const leaguesRegenerateInvite = (
+  id: string,
+  options?: SecondParameter<typeof request<InviteCodeDto>>,
+) => {
+  return request<InviteCodeDto>({ url: `/v1/leagues/${id}/invite-code`, method: 'POST' }, options);
+};
+
+/**
+ * Antes do draft: o comissário remove um time, ou o dono sai, e o time é apagado. Depois do draft: só o dono sai, e o time fica abandonado para o comissário repassar.
+ * @summary Remove um time ou sai da liga
+ */
+export const leaguesRemoveTeam = (
+  id: string,
+  teamId: string,
+  options?: SecondParameter<typeof request<void>>,
+) => {
+  return request<void>({ url: `/v1/leagues/${id}/teams/${teamId}`, method: 'DELETE' }, options);
+};
+
+/**
+ * Gera um código de uso único. Quem entrar com ele em POST /v1/leagues/join assume o time.
+ * @summary Comissário repassa um time
+ */
+export const leaguesHandover = (
+  id: string,
+  teamId: string,
+  options?: SecondParameter<typeof request<HandoverDto>>,
+) => {
+  return request<HandoverDto>(
+    { url: `/v1/leagues/${id}/teams/${teamId}/handover`, method: 'POST' },
+    options,
+  );
+};
+
+/**
+ * @summary Dono muda o nome do time
+ */
+export const teamsRename = (
+  id: string,
+  updateTeamDto: BodyType<UpdateTeamDto>,
+  options?: SecondParameter<typeof request<TeamDto>>,
+) => {
+  return request<TeamDto>(
+    {
+      url: `/v1/teams/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateTeamDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Ordem sorteada, escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_scheduled, draft_started, draft_start_failed, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
+ * @summary Estado do draft
+ */
+export const draftState = (
+  id: string,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>({ url: `/v1/leagues/${id}/draft`, method: 'GET' }, options);
+};
+
+/**
+ * Na hora marcada o servidor começa sozinho e sorteia a ordem. Se a liga não tiver times suficientes, a data é desmarcada e a sala recebe draft_start_failed.
+ * @summary Comissário marca, remarca ou desmarca o draft
+ */
+export const draftSchedule = (
+  id: string,
+  scheduleDraftDto: BodyType<ScheduleDraftDto>,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>(
+    {
+      url: `/v1/leagues/${id}/draft`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: scheduleDraftDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Sorteia a ordem (snake), fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez.
+ * @summary Comissário começa o draft agora
+ */
+export const draftStart = (
+  id: string,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>({ url: `/v1/leagues/${id}/draft/start`, method: 'POST' }, options);
+};
+
+/**
+ * Atômico: trava o draft, confere a vez (pickNo), o dono, o prazo (com 1 s de tolerância), se o jogador está livre e se o elenco ainda fecha uma formação. Reenviar a mesma escolha devolve a que foi gravada. Escolher sai do modo automático.
+ * @summary Escolhe um jogador na sua vez
+ */
+export const draftPick = (
+  id: string,
+  makePickDto: BodyType<MakePickDto>,
+  options?: SecondParameter<typeof request<DraftPickDto>>,
+) => {
+  return request<DraftPickDto>(
+    {
+      url: `/v1/leagues/${id}/draft/picks`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: makePickDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Guarda o tempo que sobrava na vez.
+ * @summary Comissário pausa o draft
+ */
+export const draftPause = (
+  id: string,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>({ url: `/v1/leagues/${id}/draft/pause`, method: 'POST' }, options);
+};
+
+/**
+ * A vez volta com o tempo que sobrava, no mínimo 5 s.
+ * @summary Comissário retoma o draft
+ */
+export const draftResume = (
+  id: string,
+  options?: SecondParameter<typeof request<DraftStateDto>>,
+) => {
+  return request<DraftStateDto>({ url: `/v1/leagues/${id}/draft/resume`, method: 'POST' }, options);
+};
+
+/**
+ * Usada na escolha automática. Jogadores escolhidos por qualquer time saem da fila na hora.
+ * @summary Fila de preferência do draft (só o dono)
+ */
+export const draftQueue = (
+  id: string,
+  options?: SecondParameter<typeof request<DraftQueueDto>>,
+) => {
+  return request<DraftQueueDto>({ url: `/v1/teams/${id}/draft-queue`, method: 'GET' }, options);
+};
+
+/**
+ * Antes ou durante o draft. Jogadores já escolhidos, de outra temporada ou fora da Série A são descartados.
+ * @summary Substitui a fila inteira
+ */
+export const draftReplaceQueue = (
+  id: string,
+  replaceQueueDto: BodyType<ReplaceQueueDto>,
+  options?: SecondParameter<typeof request<DraftQueueDto>>,
+) => {
+  return request<DraftQueueDto>(
+    {
+      url: `/v1/teams/${id}/draft-queue`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: replaceQueueDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Ligado na sua vez, a escolha automática sai em cerca de 1 s. O modo liga sozinho depois de 2 escolhas seguidas por tempo esgotado.
+ * @summary Liga ou desliga o modo automático
+ */
+export const draftSetAutoDraft = (
+  id: string,
+  autoDraftDto: BodyType<AutoDraftDto>,
+  options?: SecondParameter<typeof request<AutoDraftResultDto>>,
+) => {
+  return request<AutoDraftResultDto>(
+    {
+      url: `/v1/teams/${id}/auto-draft`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: autoDraftDto,
+    },
+    options,
+  );
+};
+
+/**
+ * @summary Temporada atual e próxima rodada aberta
+ */
+export const sportsCurrentSeason = (
+  options?: SecondParameter<typeof request<CurrentSeasonDto>>,
+) => {
+  return request<CurrentSeasonDto>({ url: `/v1/seasons/current`, method: 'GET' }, options);
+};
+
+/**
+ * @summary Clubes da temporada atual
+ */
+export const sportsClubs = (options?: SecondParameter<typeof request<ClubDto[]>>) => {
+  return request<ClubDto[]>({ url: `/v1/clubs`, method: 'GET' }, options);
+};
+
+/**
+ * @summary Busca jogadores da temporada atual
+ */
+export const sportsPlayers = (
+  params?: SportsPlayersParams,
+  options?: SecondParameter<typeof request<PlayerPageDto>>,
+) => {
+  return request<PlayerPageDto>({ url: `/v1/players`, method: 'GET', params }, options);
+};
+
+/**
+ * @summary Tabela padrão de pontuação por scout
+ */
+export const sportsScoringDefaults = (
+  options?: SecondParameter<typeof request<ScoutTypeDto[]>>,
+) => {
+  return request<ScoutTypeDto[]>({ url: `/v1/scoring/defaults`, method: 'GET' }, options);
+};
+
+/**
+ * @summary Formações válidas com a contagem por posição
+ */
+export const sportsFormations = (options?: SecondParameter<typeof request<FormationDto[]>>) => {
+  return request<FormationDto[]>({ url: `/v1/formations`, method: 'GET' }, options);
+};
+
+/**
+ * @summary Importa temporada, clubes, jogadores e o calendário das 38 rodadas
+ */
+export const internalCatalog = (
+  options?: SecondParameter<typeof request<CatalogSyncResultDto>>,
+) => {
+  return request<CatalogSyncResultDto>(
+    { url: `/v1/internal/sync/catalog`, method: 'POST' },
+    options,
+  );
+};
+
+/**
+ * @summary Importa jogos e scouts de uma rodada
+ */
+export const internalRound = (
+  number: number,
+  options?: SecondParameter<typeof request<RoundSyncResultDto>>,
+) => {
+  return request<RoundSyncResultDto>(
+    { url: `/v1/internal/ingest/rounds/${number}`, method: 'POST' },
+    options,
+  );
+};
+
 export type HealthCheckResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>;
 export type DataStatusResult = NonNullable<Awaited<ReturnType<typeof dataStatus>>>;
 export type DataClubsResult = NonNullable<Awaited<ReturnType<typeof dataClubs>>>;
 export type DataPlayersResult = NonNullable<Awaited<ReturnType<typeof dataPlayers>>>;
 export type DataMatchesResult = NonNullable<Awaited<ReturnType<typeof dataMatches>>>;
 export type DataStatsResult = NonNullable<Awaited<ReturnType<typeof dataStats>>>;
+export type MeMeResult = NonNullable<Awaited<ReturnType<typeof meMe>>>;
+export type MeUpdateResult = NonNullable<Awaited<ReturnType<typeof meUpdate>>>;
+export type MeRegisterPushTokenResult = NonNullable<
+  Awaited<ReturnType<typeof meRegisterPushToken>>
+>;
+export type MeRemovePushTokenResult = NonNullable<Awaited<ReturnType<typeof meRemovePushToken>>>;
+export type LeaguesCreateResult = NonNullable<Awaited<ReturnType<typeof leaguesCreate>>>;
+export type LeaguesJoinResult = NonNullable<Awaited<ReturnType<typeof leaguesJoin>>>;
+export type LeaguesGetResult = NonNullable<Awaited<ReturnType<typeof leaguesGet>>>;
+export type LeaguesUpdateResult = NonNullable<Awaited<ReturnType<typeof leaguesUpdate>>>;
+export type LeaguesScoringResult = NonNullable<Awaited<ReturnType<typeof leaguesScoring>>>;
+export type LeaguesUpdateScoringResult = NonNullable<
+  Awaited<ReturnType<typeof leaguesUpdateScoring>>
+>;
+export type LeaguesRegenerateInviteResult = NonNullable<
+  Awaited<ReturnType<typeof leaguesRegenerateInvite>>
+>;
+export type LeaguesRemoveTeamResult = NonNullable<Awaited<ReturnType<typeof leaguesRemoveTeam>>>;
+export type LeaguesHandoverResult = NonNullable<Awaited<ReturnType<typeof leaguesHandover>>>;
+export type TeamsRenameResult = NonNullable<Awaited<ReturnType<typeof teamsRename>>>;
+export type DraftStateResult = NonNullable<Awaited<ReturnType<typeof draftState>>>;
+export type DraftScheduleResult = NonNullable<Awaited<ReturnType<typeof draftSchedule>>>;
+export type DraftStartResult = NonNullable<Awaited<ReturnType<typeof draftStart>>>;
+export type DraftPickResult = NonNullable<Awaited<ReturnType<typeof draftPick>>>;
+export type DraftPauseResult = NonNullable<Awaited<ReturnType<typeof draftPause>>>;
+export type DraftResumeResult = NonNullable<Awaited<ReturnType<typeof draftResume>>>;
+export type DraftQueueResult = NonNullable<Awaited<ReturnType<typeof draftQueue>>>;
+export type DraftReplaceQueueResult = NonNullable<Awaited<ReturnType<typeof draftReplaceQueue>>>;
+export type DraftSetAutoDraftResult = NonNullable<Awaited<ReturnType<typeof draftSetAutoDraft>>>;
+export type SportsCurrentSeasonResult = NonNullable<
+  Awaited<ReturnType<typeof sportsCurrentSeason>>
+>;
+export type SportsClubsResult = NonNullable<Awaited<ReturnType<typeof sportsClubs>>>;
+export type SportsPlayersResult = NonNullable<Awaited<ReturnType<typeof sportsPlayers>>>;
+export type SportsScoringDefaultsResult = NonNullable<
+  Awaited<ReturnType<typeof sportsScoringDefaults>>
+>;
+export type SportsFormationsResult = NonNullable<Awaited<ReturnType<typeof sportsFormations>>>;
+export type InternalCatalogResult = NonNullable<Awaited<ReturnType<typeof internalCatalog>>>;
+export type InternalRoundResult = NonNullable<Awaited<ReturnType<typeof internalRound>>>;

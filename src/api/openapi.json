@@ -178,17 +178,2026 @@
           "data"
         ]
       }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "UsersController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Perfil e ligas do usuário",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Muda nome, foto ou fuso",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/push-tokens": {
+      "post": {
+        "operationId": "UsersController_registerPushToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra o token do Expo do aparelho",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/push-tokens/{token}": {
+      "delete": {
+        "operationId": "UsersController_removePushToken",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove o token no logout",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/leagues": {
+      "post": {
+        "description": "Quem cria vira comissário e ganha o primeiro time. A pontuação da liga começa igual à tabela padrão.",
+        "operationId": "LeaguesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeagueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEASON_NOT_SYNCED, ROUNDS_DONT_FIT ou START_ROUND_PASSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cria a liga",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/leagues/join": {
+      "post": {
+        "description": "Com o convite da liga, cria um time novo (só antes do draft). Com um código de repasse, assume o time repassado.",
+        "operationId": "LeaguesController_join",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinLeagueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVALID_INVITE, LEAGUE_FULL, LEAGUE_NOT_IN_SETUP, ALREADY_IN_LEAGUE ou LEAGUE_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Entra numa liga pelo convite",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/leagues/{id}": {
+      "get": {
+        "operationId": "LeaguesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liga, configuração e times",
+        "tags": [
+          "leagues"
+        ]
+      },
+      "patch": {
+        "description": "Nome, tamanho, rodada de início, mata-mata, tempo por escolha e limite de contratações. Só antes do draft.",
+        "operationId": "LeaguesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeagueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAGUE_NOT_IN_SETUP, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT ou START_ROUND_PASSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário muda a configuração",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/scoring": {
+      "get": {
+        "operationId": "LeaguesController_scoring",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScoringItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tabela de pontuação da liga",
+        "tags": [
+          "leagues"
+        ]
+      },
+      "put": {
+        "description": "Só antes do draft; cada valor de -10 a +10. Scouts não enviados mantêm o valor.",
+        "operationId": "LeaguesController_updateScoring",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateScoringDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScoringItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION ou UNKNOWN_SCOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAGUE_NOT_IN_SETUP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário altera valores da pontuação",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/invite-code": {
+      "post": {
+        "operationId": "LeaguesController_regenerateInvite",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteCodeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário gera um convite novo (o anterior deixa de valer)",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/teams/{teamId}": {
+      "delete": {
+        "description": "Antes do draft: o comissário remove um time, ou o dono sai, e o time é apagado. Depois do draft: só o dono sai, e o time fica abandonado para o comissário repassar.",
+        "operationId": "LeaguesController_removeTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COMMISSIONER_CANNOT_LEAVE ou LEAGUE_NOT_IN_SETUP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove um time ou sai da liga",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/teams/{teamId}/handover": {
+      "post": {
+        "description": "Gera um código de uso único. Quem entrar com ele em POST /v1/leagues/join assume o time.",
+        "operationId": "LeaguesController_handover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT ausente ou inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COMMISSIONER_CANNOT_LEAVE ou LEAGUE_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário repassa um time",
+        "tags": [
+          "leagues"
+        ]
+      }
+    },
+    "/v1/teams/{id}": {
+      "patch": {
+        "operationId": "TeamsController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dono muda o nome do time",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/draft": {
+      "get": {
+        "description": "Ordem sorteada, escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_scheduled, draft_started, draft_start_failed, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
+        "operationId": "DraftController_state",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Estado do draft",
+        "tags": [
+          "draft"
+        ]
+      },
+      "put": {
+        "description": "Na hora marcada o servidor começa sozinho e sorteia a ordem. Se a liga não tiver times suficientes, a data é desmarcada e a sala recebe draft_start_failed.",
+        "operationId": "DraftController_schedule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SCHEDULE_IN_PAST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_ALREADY_STARTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário marca, remarca ou desmarca o draft",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/draft/start": {
+      "post": {
+        "description": "Sorteia a ordem (snake), fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez.",
+        "operationId": "DraftController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_ALREADY_STARTED, NOT_ENOUGH_TEAMS ou PLAYOFF_FORMAT_NEEDS_8",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário começa o draft agora",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/draft/picks": {
+      "post": {
+        "description": "Atômico: trava o draft, confere a vez (pickNo), o dono, o prazo (com 1 s de tolerância), se o jogador está livre e se o elenco ainda fecha uma formação. Reenviar a mesma escolha devolve a que foi gravada. Escolher sai do modo automático.",
+        "operationId": "DraftController_pick",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakePickDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftPickDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_ON_CLOCK, NOT_YOUR_TURN, PICK_EXPIRED, PLAYER_TAKEN, PLAYER_NOT_AVAILABLE, FORMATION_IMPOSSIBLE, DRAFT_NOT_LIVE ou DRAFT_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Escolhe um jogador na sua vez",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/draft/pause": {
+      "post": {
+        "description": "Guarda o tempo que sobrava na vez.",
+        "operationId": "DraftController_pause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_NOT_LIVE ou DRAFT_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário pausa o draft",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/leagues/{id}/draft/resume": {
+      "post": {
+        "description": "A vez volta com o tempo que sobrava, no mínimo 5 s.",
+        "operationId": "DraftController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga não existe ou o usuário não é membro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_NOT_PAUSED, DRAFT_NOT_LIVE ou DRAFT_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comissário retoma o draft",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/teams/{id}/draft-queue": {
+      "get": {
+        "description": "Usada na escolha automática. Jogadores escolhidos por qualquer time saem da fila na hora.",
+        "operationId": "DraftTeamsController_queue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftQueueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o dono do time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fila de preferência do draft (só o dono)",
+        "tags": [
+          "draft"
+        ]
+      },
+      "put": {
+        "description": "Antes ou durante o draft. Jogadores já escolhidos, de outra temporada ou fora da Série A são descartados.",
+        "operationId": "DraftTeamsController_replaceQueue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceQueueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftQueueDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o dono do time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Substitui a fila inteira",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/teams/{id}/auto-draft": {
+      "patch": {
+        "description": "Ligado na sua vez, a escolha automática sai em cerca de 1 s. O modo liga sozinho depois de 2 escolhas seguidas por tempo esgotado.",
+        "operationId": "DraftTeamsController_setAutoDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoDraftResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é o dono do time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRAFT_FINISHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liga ou desliga o modo automático",
+        "tags": [
+          "draft"
+        ]
+      }
+    },
+    "/v1/seasons/current": {
+      "get": {
+        "operationId": "SportsController_currentSeason",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentSeasonDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Temporada atual e próxima rodada aberta",
+        "tags": [
+          "sports"
+        ]
+      }
+    },
+    "/v1/clubs": {
+      "get": {
+        "operationId": "SportsController_clubs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClubDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Clubes da temporada atual",
+        "tags": [
+          "sports"
+        ]
+      }
+    },
+    "/v1/players": {
+      "get": {
+        "operationId": "SportsController_players",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "includeLeft",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Parte do nome",
+            "schema": {}
+          },
+          {
+            "name": "clubId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "GOL",
+                "ZAG",
+                "LAT",
+                "MEI",
+                "ATA"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Busca jogadores da temporada atual",
+        "tags": [
+          "sports"
+        ]
+      }
+    },
+    "/v1/scoring/defaults": {
+      "get": {
+        "operationId": "SportsController_scoringDefaults",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScoutTypeDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tabela padrão de pontuação por scout",
+        "tags": [
+          "sports"
+        ]
+      }
+    },
+    "/v1/formations": {
+      "get": {
+        "operationId": "SportsController_formations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Formações válidas com a contagem por posição",
+        "tags": [
+          "sports"
+        ]
+      }
+    },
+    "/v1/internal/sync/catalog": {
+      "post": {
+        "operationId": "InternalController_catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogSyncResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importa temporada, clubes, jogadores e o calendário das 38 rodadas",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/v1/internal/ingest/rounds/{number}": {
+      "post": {
+        "operationId": "InternalController_round",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 38,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundSyncResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem a chave de serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importa jogos e scouts de uma rodada",
+        "tags": [
+          "internal"
+        ]
+      }
     }
   },
   "info": {
     "title": "Fantasy Brasileirão API",
     "description": "API do fantasy com draft do Brasileirão",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "contact": {}
   },
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Access token do Supabase Auth. Nas rotas /v1/internal, a chave de serviço."
+      }
+    },
     "schemas": {
       "HealthDto": {
         "type": "object",
@@ -433,6 +2442,1408 @@
           "played",
           "scouts",
           "unmappedScouts"
+        ]
+      },
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "SEASON_NOT_SYNCED",
+              "LEAGUE_NOT_IN_SETUP",
+              "LEAGUE_FULL",
+              "LEAGUE_FINISHED",
+              "ALREADY_IN_LEAGUE",
+              "INVALID_INVITE",
+              "SIZE_BELOW_TEAMS",
+              "ROUNDS_DONT_FIT",
+              "PLAYOFF_FORMAT_NEEDS_8",
+              "COMMISSIONER_CANNOT_LEAVE",
+              "UNKNOWN_SCOUT",
+              "START_ROUND_PASSED",
+              "AUTH_NOT_CONFIGURED",
+              "NOT_ENOUGH_TEAMS",
+              "DRAFT_ALREADY_STARTED",
+              "DRAFT_NOT_LIVE",
+              "DRAFT_NOT_PAUSED",
+              "DRAFT_FINISHED",
+              "SCHEDULE_IN_PAST",
+              "NOT_ON_CLOCK",
+              "NOT_YOUR_TURN",
+              "PICK_EXPIRED",
+              "PLAYER_TAKEN",
+              "PLAYER_NOT_AVAILABLE",
+              "FORMATION_IMPOSSIBLE",
+              "INTERNAL"
+            ],
+            "example": "LEAGUE_FULL"
+          },
+          "message": {
+            "type": "string",
+            "example": "A liga já tem todos os times"
+          },
+          "details": {
+            "type": "array",
+            "description": "Detalhes de validação, quando houver",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
+        ]
+      },
+      "ProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Antonio"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Sao_Paulo"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl",
+          "timezone"
+        ]
+      },
+      "MyLeagueDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Liga dos Amigos"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "setup",
+              "drafting",
+              "regular",
+              "playoffs",
+              "finished"
+            ]
+          },
+          "isCommissioner": {
+            "type": "boolean",
+            "description": "O usuário é o comissário"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "teamName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Os Boleiros"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "isCommissioner",
+          "teamId",
+          "teamName"
+        ]
+      },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileDto"
+          },
+          "leagues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyLeagueDto"
+            }
+          }
+        },
+        "required": [
+          "profile",
+          "leagues"
+        ]
+      },
+      "UpdateMeDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "America/Sao_Paulo",
+            "description": "Fuso IANA"
+          }
+        }
+      },
+      "PushTokenBodyDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android",
+              "web"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
+      },
+      "PushTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android",
+              "web"
+            ]
+          },
+          "lastSeenAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "platform",
+          "lastSeenAt"
+        ]
+      },
+      "CreateLeagueDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40,
+            "example": "Liga dos Amigos"
+          },
+          "teamName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "example": "Os Boleiros",
+            "description": "Nome do time do comissário"
+          },
+          "size": {
+            "type": "number",
+            "minimum": 4,
+            "maximum": 12,
+            "default": 10
+          },
+          "startRound": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 38,
+            "description": "Rodada do Brasileirão em que a fase de liga começa. Padrão: a primeira ainda aberta."
+          },
+          "playoffFormat": {
+            "type": "string",
+            "enum": [
+              "semi",
+              "quarters"
+            ],
+            "default": "semi",
+            "description": "quarters só com 8 times ou mais"
+          },
+          "pickSeconds": {
+            "type": "number",
+            "minimum": 15,
+            "maximum": 60,
+            "default": 30
+          },
+          "faAddsPerRound": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 3,
+            "description": "Contratações de free agency por rodada"
+          }
+        },
+        "required": [
+          "name",
+          "teamName"
+        ]
+      },
+      "LeagueSettingsDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "number",
+            "example": 10
+          },
+          "startRound": {
+            "type": "number",
+            "example": 12
+          },
+          "endRound": {
+            "type": "number",
+            "description": "Última rodada da liga (final do mata-mata)",
+            "example": 22
+          },
+          "leaguePhaseRounds": {
+            "type": "number",
+            "description": "Rodadas da fase de liga",
+            "example": 9
+          },
+          "playoffFormat": {
+            "type": "string",
+            "enum": [
+              "semi",
+              "quarters"
+            ]
+          },
+          "pickSeconds": {
+            "type": "number",
+            "example": 30
+          },
+          "faAddsPerRound": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "size",
+          "startRound",
+          "endRound",
+          "leaguePhaseRounds",
+          "playoffFormat",
+          "pickSeconds",
+          "faAddsPerRound"
+        ]
+      },
+      "TeamDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Os Boleiros"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Nulo = time abandonado"
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Antonio"
+          },
+          "draftSlot": {
+            "type": "number",
+            "nullable": true,
+            "description": "Posição sorteada no draft"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "Time do usuário que fez a requisição"
+          },
+          "isCommissioner": {
+            "type": "boolean",
+            "description": "Time do comissário"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ownerId",
+          "ownerName",
+          "draftSlot",
+          "isMine",
+          "isCommissioner"
+        ]
+      },
+      "LeagueDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Liga dos Amigos"
+          },
+          "seasonYear": {
+            "type": "number",
+            "example": 2026
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "setup",
+              "drafting",
+              "regular",
+              "playoffs",
+              "finished"
+            ]
+          },
+          "commissionerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isCommissioner": {
+            "type": "boolean",
+            "description": "O usuário é o comissário"
+          },
+          "inviteCode": {
+            "type": "string",
+            "example": "K7QM4ZPA",
+            "description": "Convite para novos times"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LeagueSettingsDto"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamDto"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "seasonYear",
+          "status",
+          "commissionerId",
+          "isCommissioner",
+          "inviteCode",
+          "settings",
+          "teams",
+          "createdAt"
+        ]
+      },
+      "JoinLeagueDto": {
+        "type": "object",
+        "properties": {
+          "inviteCode": {
+            "type": "string",
+            "example": "K7QM4ZPA",
+            "description": "Convite da liga ou código de repasse de um time"
+          },
+          "teamName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "example": "Furacão do Bairro",
+            "description": "Ignorado quando o código é de repasse (o time já tem nome)"
+          }
+        },
+        "required": [
+          "inviteCode",
+          "teamName"
+        ]
+      },
+      "JoinResultDto": {
+        "type": "object",
+        "properties": {
+          "leagueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tookOver": {
+            "type": "boolean",
+            "description": "Entrou por repasse, assumindo um time existente"
+          }
+        },
+        "required": [
+          "leagueId",
+          "teamId",
+          "tookOver"
+        ]
+      },
+      "UpdateLeagueDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "size": {
+            "type": "number",
+            "minimum": 4,
+            "maximum": 12
+          },
+          "startRound": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 38
+          },
+          "playoffFormat": {
+            "type": "string",
+            "enum": [
+              "semi",
+              "quarters"
+            ]
+          },
+          "pickSeconds": {
+            "type": "number",
+            "minimum": 15,
+            "maximum": 60
+          },
+          "faAddsPerRound": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      },
+      "ScoringItemDto": {
+        "type": "object",
+        "properties": {
+          "scoutCode": {
+            "type": "string",
+            "example": "GOAL"
+          },
+          "shortCode": {
+            "type": "string",
+            "example": "G"
+          },
+          "name": {
+            "type": "string",
+            "example": "Gol"
+          },
+          "points": {
+            "type": "number",
+            "example": 8
+          },
+          "defaultPoints": {
+            "type": "number",
+            "example": 8
+          },
+          "positions": {
+            "type": "array",
+            "description": "Posições que pontuam com este scout",
+            "items": {
+              "type": "string",
+              "enum": [
+                "GOL",
+                "ZAG",
+                "LAT",
+                "MEI",
+                "ATA"
+              ]
+            }
+          }
+        },
+        "required": [
+          "scoutCode",
+          "shortCode",
+          "name",
+          "points",
+          "defaultPoints",
+          "positions"
+        ]
+      },
+      "ScoringValueDto": {
+        "type": "object",
+        "properties": {
+          "scoutCode": {
+            "type": "string",
+            "example": "GOAL"
+          },
+          "points": {
+            "type": "number",
+            "minimum": -10,
+            "maximum": 10,
+            "example": 8
+          }
+        },
+        "required": [
+          "scoutCode",
+          "points"
+        ]
+      },
+      "UpdateScoringDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoringValueDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "InviteCodeDto": {
+        "type": "object",
+        "properties": {
+          "inviteCode": {
+            "type": "string",
+            "example": "K7QM4ZPA"
+          }
+        },
+        "required": [
+          "inviteCode"
+        ]
+      },
+      "HandoverDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handoverCode": {
+            "type": "string",
+            "example": "H3XW9RTB",
+            "description": "Código de uso único; quem entrar com ele assume o time"
+          }
+        },
+        "required": [
+          "teamId",
+          "handoverCode"
+        ]
+      },
+      "UpdateTeamDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DraftEventDocDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "draft_scheduled",
+              "draft_started",
+              "draft_start_failed",
+              "pick_made",
+              "auto_draft_changed",
+              "draft_paused",
+              "draft_resumed",
+              "draft_finished"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "description": "Todo evento leva leagueId, status, version (sobe a cada mudança do draft), serverNow e, quando houver, currentPick."
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "CurrentPickDto": {
+        "type": "object",
+        "properties": {
+          "pickNo": {
+            "type": "number",
+            "example": 13
+          },
+          "round": {
+            "type": "number",
+            "example": 2,
+            "description": "Rodada do draft (1 a 18)"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Hora do servidor em que a vez expira; nulo com o draft pausado. Corrija pelo serverNow."
+          }
+        },
+        "required": [
+          "pickNo",
+          "round",
+          "teamId",
+          "deadline"
+        ]
+      },
+      "DraftOrderItemDto": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "number",
+            "example": 1,
+            "description": "Posição sorteada (1 a N)"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "Os Boleiros"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "autoDraft": {
+            "type": "boolean",
+            "description": "Escolhe sozinho (modo automático ou abandonado)"
+          }
+        },
+        "required": [
+          "slot",
+          "teamId",
+          "teamName",
+          "ownerId",
+          "autoDraft"
+        ]
+      },
+      "DraftPickDto": {
+        "type": "object",
+        "properties": {
+          "pickNo": {
+            "type": "number",
+            "example": 1
+          },
+          "round": {
+            "type": "number",
+            "example": 1
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playerName": {
+            "type": "string",
+            "example": "Arrascaeta"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "ZAG",
+              "LAT",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "clubShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "FLA"
+          },
+          "madeBy": {
+            "type": "string",
+            "enum": [
+              "user",
+              "auto"
+            ]
+          },
+          "pickedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "pickNo",
+          "round",
+          "teamId",
+          "playerId",
+          "playerName",
+          "position",
+          "clubShortName",
+          "madeBy",
+          "pickedAt"
+        ]
+      },
+      "DraftStateDto": {
+        "type": "object",
+        "properties": {
+          "leagueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_scheduled",
+              "scheduled",
+              "live",
+              "paused",
+              "done"
+            ]
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pickSeconds": {
+            "type": "number",
+            "example": 30
+          },
+          "rosterSize": {
+            "type": "number",
+            "example": 18
+          },
+          "totalPicks": {
+            "type": "number",
+            "example": 180,
+            "description": "times × 18 (0 antes do início)"
+          },
+          "currentPick": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CurrentPickDto"
+              }
+            ]
+          },
+          "pausedRemainingMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Tempo que sobrava na vez quando o draft foi pausado"
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Relógio do servidor, para o app corrigir o cronômetro"
+          },
+          "order": {
+            "description": "Ordem sorteada; vazia antes do início",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftOrderItemDto"
+            }
+          },
+          "picks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftPickDto"
+            }
+          }
+        },
+        "required": [
+          "leagueId",
+          "status",
+          "scheduledAt",
+          "startedAt",
+          "finishedAt",
+          "pickSeconds",
+          "rosterSize",
+          "totalPicks",
+          "currentPick",
+          "pausedRemainingMs",
+          "serverNow",
+          "order",
+          "picks"
+        ]
+      },
+      "ScheduleDraftDto": {
+        "type": "object",
+        "properties": {
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-12-20T20:00:00-03:00",
+            "description": "Quando o draft começa sozinho. null desmarca (o comissário ainda pode iniciar na mão)."
+          }
+        },
+        "required": [
+          "scheduledAt"
+        ]
+      },
+      "MakePickDto": {
+        "type": "object",
+        "properties": {
+          "pickNo": {
+            "type": "number",
+            "example": 1,
+            "description": "Número da escolha que o app acha que está na vez. Se a vez já passou, a resposta é NOT_ON_CLOCK."
+          },
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "pickNo",
+          "playerId"
+        ]
+      },
+      "QueueItemDto": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "number",
+            "example": 1
+          },
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Arrascaeta"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "ZAG",
+              "LAT",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "clubShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "FLA"
+          }
+        },
+        "required": [
+          "rank",
+          "playerId",
+          "name",
+          "position",
+          "clubShortName"
+        ]
+      },
+      "DraftQueueDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "autoDraft": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueItemDto"
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "autoDraft",
+          "items"
+        ]
+      },
+      "ReplaceQueueDto": {
+        "type": "object",
+        "properties": {
+          "playerIds": {
+            "maxItems": 200,
+            "description": "Fila inteira, na ordem de preferência. Jogadores já escolhidos ou fora da Série A são descartados.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "playerIds"
+        ]
+      },
+      "AutoDraftDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Liga ou desliga o modo automático. Ligado, o time escolhe sozinho pela fila (ou pelos pontos da temporada anterior) assim que chega a vez."
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "AutoDraftResultDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "autoDraft": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "teamId",
+          "autoDraft"
+        ]
+      },
+      "RoundDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "locked",
+              "live",
+              "closed",
+              "settled"
+            ]
+          },
+          "locksAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Início do primeiro jogo que vale"
+          },
+          "faOpensAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "locksAt",
+          "faOpensAt"
+        ]
+      },
+      "CurrentSeasonDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "provider": {
+            "type": "string",
+            "example": "cartola"
+          },
+          "nextRound": {
+            "nullable": true,
+            "description": "Primeira rodada ainda não travada (nula com a temporada encerrada)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoundDto"
+              }
+            ]
+          },
+          "serverNow": {
+            "type": "string",
+            "description": "Hora do servidor, para o app corrigir o relógio"
+          }
+        },
+        "required": [
+          "year",
+          "provider",
+          "nextRound",
+          "serverNow"
+        ]
+      },
+      "ClubDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "FLA"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "FLA"
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true,
+            "example": "flamengo"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "slug"
+        ]
+      },
+      "PlayerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Arrascaeta"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "ZAG",
+              "LAT",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "doubtful",
+              "injured",
+              "suspended",
+              "left"
+            ]
+          },
+          "clubId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "clubShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "FLA"
+          },
+          "gamesPlayed": {
+            "type": "number",
+            "example": 30
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "fullName",
+          "position",
+          "status",
+          "clubId",
+          "clubShortName",
+          "gamesPlayed"
+        ]
+      },
+      "PlayerPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 812
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ]
+      },
+      "ScoutTypeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "GOAL"
+          },
+          "shortCode": {
+            "type": "string",
+            "example": "G"
+          },
+          "name": {
+            "type": "string",
+            "example": "Gol"
+          },
+          "defaultPoints": {
+            "type": "number",
+            "example": 8
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "GOL",
+                "ZAG",
+                "LAT",
+                "MEI",
+                "ATA"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "shortCode",
+          "name",
+          "defaultPoints",
+          "positions"
+        ]
+      },
+      "PositionCountsDto": {
+        "type": "object",
+        "properties": {
+          "GOL": {
+            "type": "number",
+            "example": 1
+          },
+          "ZAG": {
+            "type": "number",
+            "example": 2
+          },
+          "LAT": {
+            "type": "number",
+            "example": 2
+          },
+          "MEI": {
+            "type": "number",
+            "example": 3
+          },
+          "ATA": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "GOL",
+          "ZAG",
+          "LAT",
+          "MEI",
+          "ATA"
+        ]
+      },
+      "FormationDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "4-3-3",
+            "enum": [
+              "3-4-3",
+              "3-5-2",
+              "4-3-3",
+              "4-4-2",
+              "4-5-1",
+              "5-3-2",
+              "5-4-1"
+            ]
+          },
+          "positions": {
+            "$ref": "#/components/schemas/PositionCountsDto"
+          }
+        },
+        "required": [
+          "code",
+          "positions"
+        ]
+      },
+      "EntityCountsDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "updated": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number",
+            "description": "Ignorados (ex.: clube ou jogador desconhecido)"
+          }
+        },
+        "required": [
+          "created",
+          "updated",
+          "skipped"
+        ]
+      },
+      "CatalogSyncResultDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "example": 2026
+          },
+          "currentRound": {
+            "type": "number",
+            "example": 38
+          },
+          "clubs": {
+            "$ref": "#/components/schemas/EntityCountsDto"
+          },
+          "players": {
+            "$ref": "#/components/schemas/EntityCountsDto"
+          },
+          "playersLeft": {
+            "type": "number",
+            "description": "Jogadores que saíram da lista do provedor e viraram \"left\""
+          },
+          "matches": {
+            "description": "Partidas de todas as rodadas importadas",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EntityCountsDto"
+              }
+            ]
+          },
+          "rounds": {
+            "description": "Rodadas importadas",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "season",
+          "currentRound",
+          "clubs",
+          "players",
+          "playersLeft",
+          "matches",
+          "rounds"
+        ]
+      },
+      "RoundSyncResultDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "example": 2026
+          },
+          "round": {
+            "type": "number",
+            "example": 38
+          },
+          "matches": {
+            "$ref": "#/components/schemas/EntityCountsDto"
+          },
+          "appearances": {
+            "type": "number",
+            "description": "Participações gravadas (jogador × partida)"
+          },
+          "scoutRows": {
+            "type": "number",
+            "description": "Linhas de scout gravadas"
+          },
+          "skippedStats": {
+            "type": "number",
+            "description": "Estatísticas ignoradas (jogador ou partida desconhecidos)"
+          },
+          "locksAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nova trava da rodada"
+          }
+        },
+        "required": [
+          "season",
+          "round",
+          "matches",
+          "appearances",
+          "scoutRows",
+          "skippedStats",
+          "locksAt"
         ]
       }
     }
