@@ -168,6 +168,13 @@ export const ApiErrorDtoCode = {
   ROUND_LOCKED: 'ROUND_LOCKED',
   LEAGUE_NOT_ACTIVE: 'LEAGUE_NOT_ACTIVE',
   TEAM_FROZEN: 'TEAM_FROZEN',
+  WINDOW_CLOSED: 'WINDOW_CLOSED',
+  PLAYER_BLOCKED: 'PLAYER_BLOCKED',
+  ROSTER_FULL: 'ROSTER_FULL',
+  NOT_ON_ROSTER: 'NOT_ON_ROSTER',
+  TRADES_CLOSED: 'TRADES_CLOSED',
+  TRADE_NOT_PENDING: 'TRADE_NOT_PENDING',
+  TRADE_INVALID: 'TRADE_INVALID',
   INTERNAL: 'INTERNAL',
 } as const;
 
@@ -1155,6 +1162,260 @@ export interface ReplayAdvanceResultDto {
   warnings: string[];
 }
 
+/**
+ * Por que está fechada
+ * @nullable
+ */
+export type FreeAgencyWindowDtoReason =
+  (typeof FreeAgencyWindowDtoReason)[keyof typeof FreeAgencyWindowDtoReason] | null;
+
+export const FreeAgencyWindowDtoReason = {
+  ROUND_IN_PROGRESS: 'ROUND_IN_PROGRESS',
+  NOT_OPEN_YET: 'NOT_OPEN_YET',
+  NO_OPEN_ROUND: 'NO_OPEN_ROUND',
+} as const;
+
+export interface FreeAgencyWindowDto {
+  /** Dá para contratar e dispensar agora */
+  open: boolean;
+  /**
+   * Por que está fechada
+   * @nullable
+   */
+  reason: FreeAgencyWindowDtoReason;
+  /**
+   * Abertura no horário fixo depois do fechamento da rodada
+   * @nullable
+   */
+  opensAt: string | null;
+  /**
+   * Fecha na trava da próxima rodada
+   * @nullable
+   */
+  closesAt: string | null;
+  serverNow: string;
+}
+
+export type FreeAgentDtoPosition = (typeof FreeAgentDtoPosition)[keyof typeof FreeAgentDtoPosition];
+
+export const FreeAgentDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export type FreeAgentDtoStatus = (typeof FreeAgentDtoStatus)[keyof typeof FreeAgentDtoStatus];
+
+export const FreeAgentDtoStatus = {
+  active: 'active',
+  doubtful: 'doubtful',
+  injured: 'injured',
+  suspended: 'suspended',
+  left: 'left',
+} as const;
+
+export interface FreeAgentDto {
+  id: string;
+  name: string;
+  /** @nullable */
+  fullName: string | null;
+  position: FreeAgentDtoPosition;
+  status: FreeAgentDtoStatus;
+  /** @nullable */
+  clubId: string | null;
+  /** @nullable */
+  clubShortName: string | null;
+  /**
+   * Escudo do clube (URL do provedor; só para desenvolvimento)
+   * @nullable
+   */
+  clubBadgeUrl: string | null;
+  gamesPlayed: number;
+  /** Pontos na temporada anterior (critério da escolha automática) */
+  prevSeasonPoints: number;
+  /**
+   * Seu time dispensou este jogador: só pode contratá-lo de novo depois disso
+   * @nullable
+   */
+  blockedUntil: string | null;
+}
+
+export interface FreeAgentPageDto {
+  window: FreeAgencyWindowDto;
+  /**
+   * Seu time na liga (null para o comissário sem time)
+   * @nullable
+   */
+  myTeamId: string | null;
+  rosterSize: number;
+  /**
+   * Jogadores no seu elenco
+   * @nullable
+   */
+  myRosterCount: number | null;
+  items: FreeAgentDto[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface SignDto {
+  /** Free agent a contratar */
+  addPlayerId: string;
+  /** Jogador do elenco a dispensar na mesma operação (obrigatório com o elenco cheio) */
+  dropPlayerId?: string;
+}
+
+export type RosterPlayerRefDtoPosition =
+  (typeof RosterPlayerRefDtoPosition)[keyof typeof RosterPlayerRefDtoPosition];
+
+export const RosterPlayerRefDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export interface RosterPlayerRefDto {
+  playerId: string;
+  name: string;
+  position: RosterPlayerRefDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+}
+
+export interface RosterMoveResultDto {
+  teamId: string;
+  /** @nullable */
+  added: RosterPlayerRefDto | null;
+  /** @nullable */
+  dropped: RosterPlayerRefDto | null;
+  /**
+   * O dispensado não volta para este time antes disso
+   * @nullable
+   */
+  droppedBlockedUntil: string | null;
+  rosterCount: number;
+  rosterSize: number;
+  /** Nova versão da escalação (ajustada automaticamente); o app recarrega o GET da escalação */
+  lineupVersion: number;
+}
+
+export interface DropDto {
+  /** Jogador do elenco a dispensar */
+  playerId: string;
+}
+
+export type TransactionDtoType = (typeof TransactionDtoType)[keyof typeof TransactionDtoType];
+
+export const TransactionDtoType = {
+  draft: 'draft',
+  add: 'add',
+  drop: 'drop',
+  trade_in: 'trade_in',
+  trade_out: 'trade_out',
+  commissioner: 'commissioner',
+} as const;
+
+export interface TransactionDto {
+  id: string;
+  type: TransactionDtoType;
+  teamId: string;
+  teamName: string;
+  player: RosterPlayerRefDto;
+  /** @nullable */
+  round: number | null;
+  /** @nullable */
+  tradeId: string | null;
+  createdAt: string;
+}
+
+export interface ProposeTradeDto {
+  /** Time que recebe a proposta */
+  receiverTeamId: string;
+  /**
+   * Jogadores do seu elenco que você oferece
+   * @minItems 1
+   * @maxItems 5
+   */
+  give: string[];
+  /**
+   * Jogadores do outro elenco que você quer
+   * @minItems 1
+   * @maxItems 5
+   */
+  get: string[];
+  /** @maxLength 280 */
+  message?: string;
+}
+
+export type TradeItemDtoPosition = (typeof TradeItemDtoPosition)[keyof typeof TradeItemDtoPosition];
+
+export const TradeItemDtoPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export interface TradeItemDto {
+  playerId: string;
+  name: string;
+  position: TradeItemDtoPosition;
+  /** @nullable */
+  clubShortName: string | null;
+  /** Time que entrega o jogador */
+  fromTeamId: string;
+}
+
+export interface TradeSideDto {
+  teamId: string;
+  teamName: string;
+  /** Jogadores que este time entrega */
+  gives: TradeItemDto[];
+}
+
+export type TradeDtoStatus = (typeof TradeDtoStatus)[keyof typeof TradeDtoStatus];
+
+export const TradeDtoStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  invalidated: 'invalidated',
+  expired: 'expired',
+} as const;
+
+/**
+ * Seu lado: proposer pode cancelar, receiver pode aceitar ou recusar (enquanto pending)
+ */
+export type TradeDtoMyRole = (typeof TradeDtoMyRole)[keyof typeof TradeDtoMyRole];
+
+export const TradeDtoMyRole = {
+  proposer: 'proposer',
+  receiver: 'receiver',
+  none: 'none',
+} as const;
+
+export interface TradeDto {
+  id: string;
+  leagueId: string;
+  status: TradeDtoStatus;
+  proposer: TradeSideDto;
+  receiver: TradeSideDto;
+  /** @nullable */
+  message: string | null;
+  createdAt: string;
+  /** @nullable */
+  respondedAt: string | null;
+  /** Seu lado: proposer pode cancelar, receiver pode aceitar ou recusar (enquanto pending) */
+  myRole: TradeDtoMyRole;
+}
+
 export type RoundDtoStatus = (typeof RoundDtoStatus)[keyof typeof RoundDtoStatus];
 
 export const RoundDtoStatus = {
@@ -1366,6 +1627,57 @@ export type CompetitionMatchupsParams = {
 export type InternalResetParams = {
   from?: number;
 };
+
+export type FreeAgencyFreeAgentsParams = {
+  offset?: number;
+  limit?: number;
+  sort?: FreeAgencyFreeAgentsSort;
+  /** Parte do nome */
+  q?: unknown;
+  clubId?: string;
+  position?: FreeAgencyFreeAgentsPosition;
+};
+
+export type FreeAgencyFreeAgentsSort =
+  (typeof FreeAgencyFreeAgentsSort)[keyof typeof FreeAgencyFreeAgentsSort];
+
+export const FreeAgencyFreeAgentsSort = {
+  name: 'name',
+  prevSeasonPoints: 'prevSeasonPoints',
+  gamesPlayed: 'gamesPlayed',
+} as const;
+
+export type FreeAgencyFreeAgentsPosition =
+  (typeof FreeAgencyFreeAgentsPosition)[keyof typeof FreeAgencyFreeAgentsPosition];
+
+export const FreeAgencyFreeAgentsPosition = {
+  GOL: 'GOL',
+  ZAG: 'ZAG',
+  LAT: 'LAT',
+  MEI: 'MEI',
+  ATA: 'ATA',
+} as const;
+
+export type FreeAgencyTransactionsParams = {
+  /** Data ISO: só movimentações anteriores */
+  before?: string;
+  limit?: number;
+};
+
+export type TradesListParams = {
+  status?: TradesListStatus;
+};
+
+export type TradesListStatus = (typeof TradesListStatus)[keyof typeof TradesListStatus];
+
+export const TradesListStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  invalidated: 'invalidated',
+  expired: 'expired',
+} as const;
 
 export type SportsPlayersParams = {
   offset?: number;
@@ -1980,6 +2292,137 @@ export const internalAdvance = (
 };
 
 /**
+ * Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * @summary Free agents da liga e estado da janela
+ */
+export const freeAgencyFreeAgents = (
+  id: string,
+  params?: FreeAgencyFreeAgentsParams,
+  options?: SecondParameter<typeof request<FreeAgentPageDto>>,
+) => {
+  return request<FreeAgentPageDto>(
+    { url: `/v1/leagues/${id}/free-agents`, method: 'GET', params },
+    options,
+  );
+};
+
+/**
+ * Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * @summary Contrata um free agent (com dispensa opcional)
+ */
+export const freeAgencySign = (
+  id: string,
+  signDto: BodyType<SignDto>,
+  options?: SecondParameter<typeof request<RosterMoveResultDto>>,
+) => {
+  return request<RosterMoveResultDto>(
+    {
+      url: `/v1/teams/${id}/free-agency`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: signDto,
+    },
+    options,
+  );
+};
+
+/**
+ * O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * @summary Dispensa um jogador sem contratar
+ */
+export const freeAgencyDrop = (
+  id: string,
+  dropDto: BodyType<DropDto>,
+  options?: SecondParameter<typeof request<RosterMoveResultDto>>,
+) => {
+  return request<RosterMoveResultDto>(
+    {
+      url: `/v1/teams/${id}/drops`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: dropDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Draft, contratações, dispensas e trocas, do mais recente para o mais antigo. Para a próxima página, mande before = createdAt do último item.
+ * @summary Histórico de movimentações da liga
+ */
+export const freeAgencyTransactions = (
+  id: string,
+  params?: FreeAgencyTransactionsParams,
+  options?: SecondParameter<typeof request<TransactionDto[]>>,
+) => {
+  return request<TransactionDto[]>(
+    { url: `/v1/leagues/${id}/transactions`, method: 'GET', params },
+    options,
+  );
+};
+
+/**
+ * give = jogadores do seu elenco; get = do elenco do outro time (1 a 5 por lado, quantidades diferentes valem se os dois elencos couberem no tamanho da liga). Só na fase de liga. A proposta expira na trava da próxima rodada e é invalidada se algum jogador sair do elenco antes do aceite. Realtime: trade_proposed (para quem recebe), trade_rejected e trade_cancelled (para o outro lado) no canal team:{team_id}; trade_accepted no league:{league_id} e no team:{proposer}.
+ * @summary Propõe uma troca
+ */
+export const tradesPropose = (
+  id: string,
+  proposeTradeDto: BodyType<ProposeTradeDto>,
+  options?: SecondParameter<typeof request<TradeDto>>,
+) => {
+  return request<TradeDto>(
+    {
+      url: `/v1/leagues/${id}/trades`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: proposeTradeDto,
+    },
+    options,
+  );
+};
+
+/**
+ * As propostas do seu time (enviadas e recebidas, em qualquer estado) e as trocas aceitas da liga, das mais novas para as mais antigas.
+ * @summary Trocas da liga
+ */
+export const tradesList = (
+  id: string,
+  params?: TradesListParams,
+  options?: SecondParameter<typeof request<TradeDto[]>>,
+) => {
+  return request<TradeDto[]>({ url: `/v1/leagues/${id}/trades`, method: 'GET', params }, options);
+};
+
+/**
+ * @summary Uma troca
+ */
+export const tradesGet = (id: string, options?: SecondParameter<typeof request<TradeDto>>) => {
+  return request<TradeDto>({ url: `/v1/trades/${id}`, method: 'GET' }, options);
+};
+
+/**
+ * Vale na hora, sem veto. Os jogadores trocam de elenco numa transação e a escalação dos dois times é ajustada (quem chega entra no banco, ou como titular onde faltar). Fora de rodada em andamento. Realtime: trade_proposed (para quem recebe), trade_rejected e trade_cancelled (para o outro lado) no canal team:{team_id}; trade_accepted no league:{league_id} e no team:{proposer}.
+ * @summary Aceita a troca (quem recebeu a proposta)
+ */
+export const tradesAccept = (id: string, options?: SecondParameter<typeof request<TradeDto>>) => {
+  return request<TradeDto>({ url: `/v1/trades/${id}/accept`, method: 'POST' }, options);
+};
+
+/**
+ * @summary Recusa a troca (quem recebeu a proposta)
+ */
+export const tradesReject = (id: string, options?: SecondParameter<typeof request<TradeDto>>) => {
+  return request<TradeDto>({ url: `/v1/trades/${id}/reject`, method: 'POST' }, options);
+};
+
+/**
+ * @summary Cancela a proposta (quem propôs)
+ */
+export const tradesCancel = (id: string, options?: SecondParameter<typeof request<TradeDto>>) => {
+  return request<TradeDto>({ url: `/v1/trades/${id}/cancel`, method: 'POST' }, options);
+};
+
+/**
  * @summary Temporada atual e próxima rodada aberta
  */
 export const sportsCurrentSeason = (
@@ -2118,6 +2561,20 @@ export type InternalTickResult = NonNullable<Awaited<ReturnType<typeof internalT
 export type InternalRecomputeResult = NonNullable<Awaited<ReturnType<typeof internalRecompute>>>;
 export type InternalResetResult = NonNullable<Awaited<ReturnType<typeof internalReset>>>;
 export type InternalAdvanceResult = NonNullable<Awaited<ReturnType<typeof internalAdvance>>>;
+export type FreeAgencyFreeAgentsResult = NonNullable<
+  Awaited<ReturnType<typeof freeAgencyFreeAgents>>
+>;
+export type FreeAgencySignResult = NonNullable<Awaited<ReturnType<typeof freeAgencySign>>>;
+export type FreeAgencyDropResult = NonNullable<Awaited<ReturnType<typeof freeAgencyDrop>>>;
+export type FreeAgencyTransactionsResult = NonNullable<
+  Awaited<ReturnType<typeof freeAgencyTransactions>>
+>;
+export type TradesProposeResult = NonNullable<Awaited<ReturnType<typeof tradesPropose>>>;
+export type TradesListResult = NonNullable<Awaited<ReturnType<typeof tradesList>>>;
+export type TradesGetResult = NonNullable<Awaited<ReturnType<typeof tradesGet>>>;
+export type TradesAcceptResult = NonNullable<Awaited<ReturnType<typeof tradesAccept>>>;
+export type TradesRejectResult = NonNullable<Awaited<ReturnType<typeof tradesReject>>>;
+export type TradesCancelResult = NonNullable<Awaited<ReturnType<typeof tradesCancel>>>;
 export type SportsCurrentSeasonResult = NonNullable<
   Awaited<ReturnType<typeof sportsCurrentSeason>>
 >;
