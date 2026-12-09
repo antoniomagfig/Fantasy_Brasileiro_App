@@ -12,8 +12,9 @@ import { useTheme } from '@/hooks/use-theme';
 import { LeagueSetup } from './league-setup';
 import { LineupEditor } from './lineup-editor';
 import { Matchups } from './matchups';
+import { LeagueTable } from './league-table';
+import { ChampionCard } from './playoffs';
 import { RoundScores } from './round-scores';
-import { Standings } from './standings';
 import { useApi } from './use-api';
 import { LeagueLiveProvider, useLeagueLive } from './use-league-events';
 
@@ -60,6 +61,7 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
   const myTeam = league.data.teams.find((t) => t.isMine) ?? null;
   const matchups = schedule.data ?? [];
   const beforeDraft = league.data.status === 'setup' || league.data.status === 'drafting';
+  const champion = league.data.teams.find((t) => t.id === league.data?.championTeamId) ?? null;
 
   let body: ReactNode;
   if (beforeDraft) {
@@ -77,7 +79,9 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
   } else if (tab === 'confrontos') {
     body = <Matchups leagueId={leagueId} schedule={matchups} myTeamId={myTeam?.id ?? null} />;
   } else {
-    body = <Standings leagueId={leagueId} myTeamId={myTeam?.id ?? null} />;
+    body = (
+      <LeagueTable leagueId={leagueId} myTeamId={myTeam?.id ?? null} status={league.data.status} />
+    );
   }
 
   // Escalação aproveita a tela larga (campo e banco lado a lado); o resto fica estreito.
@@ -94,6 +98,7 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
           {myTeam ? myTeam.name : 'Sem time'} · temporada {league.data.seasonYear}
         </ThemedText>
       </View>
+      {champion ? <ChampionCard name={champion.name} mine={champion.isMine} /> : null}
       {beforeDraft ? null : (
         <View style={styles.tabs}>
           {HUB_TABS.map((t) => (

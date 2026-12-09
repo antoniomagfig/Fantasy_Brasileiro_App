@@ -12,14 +12,21 @@ import { formatPoints } from './components/player-badge';
 import { useApi } from './use-api';
 import { useLeagueLive } from './use-league-events';
 
-/** Quantos times vão ao mata-mata (regra da liga: top 4). */
-const PLAYOFF_SPOTS = 4;
-
 /**
  * Classificação da fase de liga: pontos (3 por vitória), depois pontos
- * fantasy, confronto direto e sorteio. Os 4 primeiros vão ao mata-mata.
+ * fantasy, confronto direto e sorteio. Os 4 (ou 8, com quartas) primeiros
+ * vão ao mata-mata.
  */
-export function Standings({ leagueId, myTeamId }: { leagueId: string; myTeamId: string | null }) {
+export function Standings({
+  leagueId,
+  myTeamId,
+  playoffSpots = 4,
+}: {
+  leagueId: string;
+  myTeamId: string | null;
+  /** Quantos times vão ao mata-mata: 4 (semifinal) ou 8 (quartas). */
+  playoffSpots?: number;
+}) {
   const theme = useTheme();
   const { roundTick } = useLeagueLive();
   const result = useApi(() => api.competitionStandings(leagueId), leagueId, roundTick);
@@ -40,7 +47,7 @@ export function Standings({ leagueId, myTeamId }: { leagueId: string; myTeamId: 
   }
 
   const rows = result.data;
-  const cutoff = rows.length > PLAYOFF_SPOTS ? PLAYOFF_SPOTS : 0;
+  const cutoff = rows.length > playoffSpots ? playoffSpots : 0;
 
   return (
     <View style={styles.gap}>

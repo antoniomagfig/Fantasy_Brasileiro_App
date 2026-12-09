@@ -1,12 +1,14 @@
 import { Screen } from '@/components/screen';
 import { LeaguePicker } from '@/features/league/league-picker';
-import { Standings } from '@/features/league/standings';
+import { LeagueTable } from '@/features/league/league-table';
 
 export default function TabelaScreen() {
   return (
     <Screen>
       <LeaguePicker emptyTitle="Tabela">
-        {(league) => <Standings leagueId={league.id} myTeamId={league.teamId} />}
+        {(league) => (
+          <LeagueTable leagueId={league.id} myTeamId={league.teamId} status={league.status} />
+        )}
       </LeaguePicker>
     </Screen>
   );
