@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -92,11 +93,18 @@ function Hub({ leagueId, initialTab }: { leagueId: string; initialTab: HubTab })
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.content, { maxWidth }]}
       contentInsetAdjustmentBehavior="automatic">
-      <View>
-        <ThemedText type="subtitle">{league.data.name}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {myTeam ? myTeam.name : 'Sem time'} · temporada {league.data.seasonYear}
-        </ThemedText>
+      <View style={styles.header}>
+        <View style={styles.fill}>
+          <ThemedText type="subtitle">{league.data.name}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {myTeam ? myTeam.name : 'Sem time'} · temporada {league.data.seasonYear}
+          </ThemedText>
+        </View>
+        <Button
+          title="Ajustes"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/liga/[id]/ajustes', params: { id: leagueId } })}
+        />
       </View>
       {champion ? <ChampionCard name={champion.name} mine={champion.isMine} /> : null}
       {beforeDraft ? null : (
@@ -129,4 +137,5 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.six,
   },
   tabs: { flexDirection: 'row', gap: Spacing.one },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });
