@@ -217,7 +217,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
         myTeamId={myTeamId}
         drawing={busy}
         onDrawOrder={
-          league.isCommissioner && !started
+          league.isCommissioner && !started && draft.order.length === 0
             ? () => void run(() => api.draftDrawOrder(leagueId))
             : undefined
         }

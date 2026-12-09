@@ -9,6 +9,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { useTeamName } from './use-team-name';
+
 /** Só letras e números, em maiúsculas (o convite é do tipo K7QM4ZPA). */
 export function cleanCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -18,7 +20,7 @@ export function cleanCode(raw: string): string {
 export function JoinLeague({ initialCode }: { initialCode?: string }) {
   const theme = useTheme();
   const [code, setCode] = useState(cleanCode(initialCode ?? ''));
-  const [teamName, setTeamName] = useState('');
+  const [teamName, setTeamName] = useTeamName();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,8 +34,8 @@ export function JoinLeague({ initialCode }: { initialCode?: string }) {
     try {
       const result = await api.leaguesJoin({
         inviteCode: code,
-        // O backend exige o campo; com código de repasse ele é ignorado.
-        teamName: teamName.trim() || 'Meu time',
+        // Vazio: o backend usa o nome do time do perfil. Com código de repasse é ignorado.
+        ...(teamName.trim() ? { teamName: teamName.trim() } : {}),
       });
       router.replace({ pathname: '/liga/[id]', params: { id: result.leagueId } });
     } catch (err) {

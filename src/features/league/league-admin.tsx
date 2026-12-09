@@ -57,12 +57,69 @@ export function LeagueAdmin({ leagueId }: { leagueId: string }) {
         </ThemedText>
       </View>
       {myTeam ? <MyTeamCard league={data} team={myTeam} onChanged={refresh} /> : null}
+      {data.isCommissioner && data.status !== 'setup' && data.status !== 'finished' ? (
+        <LeagueNameCard league={data} onChanged={refresh} />
+      ) : null}
       {data.isCommissioner && afterDraft && data.status !== 'finished' ? (
         <HandoverCard league={data} />
       ) : null}
       <RulesCard league={data} onChanged={refresh} />
       <ScoringCard league={data} />
     </ScrollView>
+  );
+}
+
+/** Depois do draft as regras travam, mas o comissário ainda muda o nome da liga. */
+function LeagueNameCard({ league, onChanged }: { league: LeagueDto; onChanged(): void }) {
+  const theme = useTheme();
+  const [name, setName] = useState(league.name);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = name.trim();
+  const valid = trimmed.length >= 3 && trimmed !== league.name;
+
+  async function save() {
+    if (!valid) return;
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.leaguesUpdate(league.id, { name: trimmed });
+      setMessage('Nome salvo.');
+      onChanged();
+    } catch (err) {
+      setError(toApiError(err).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedText type="subtitle">Nome da liga</ThemedText>
+      <View style={styles.inlineRow}>
+        <View style={styles.flex}>
+          <TextField
+            label="Nome"
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setMessage(null);
+            }}
+            maxLength={40}
+            onSubmitEditing={() => void save()}
+          />
+        </View>
+        <Button title="Salvar" loading={saving} disabled={!valid} onPress={() => void save()} />
+      </View>
+      {message ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {message}
+        </ThemedText>
+      ) : null}
+      {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
+    </ThemedView>
   );
 }
 

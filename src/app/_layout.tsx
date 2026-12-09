@@ -78,7 +78,6 @@ function RootNavigator() {
           name="jogador/[id]"
           options={{ headerShown: true, headerBackTitle: 'Voltar' }}
         />
-        <Stack.Screen name="perfil" options={{ headerShown: true, headerBackTitle: 'Voltar' }} />
         <Stack.Screen
           name="liga/[id]/ajustes"
           options={{ headerShown: true, headerBackTitle: 'Liga' }}

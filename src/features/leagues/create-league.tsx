@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { LeagueSettingsForm } from './league-settings-form';
 import { DEFAULT_SETTINGS, type LeagueSettingsInput } from './settings';
+import { useTeamName } from './use-team-name';
 
 type SeasonState = { loaded: false } | { loaded: true; nextRound: number | null; replay: boolean };
 
@@ -19,7 +20,7 @@ type SeasonState = { loaded: false } | { loaded: true; nextRound: number | null;
 export function CreateLeague() {
   const theme = useTheme();
   const [name, setName] = useState('');
-  const [teamName, setTeamName] = useState('');
+  const [teamName, setTeamName] = useTeamName();
   const [settings, setSettings] = useState<LeagueSettingsInput>(DEFAULT_SETTINGS);
   const [season, setSeason] = useState<SeasonState>({ loaded: false });
   const nextRound = season.loaded ? season.nextRound : null;

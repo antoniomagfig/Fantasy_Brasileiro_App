@@ -122,6 +122,7 @@ function DraftCard({
   const now = useNow(15_000);
   const teamCount = league.teams.length;
   const enoughTeams = teamCount >= MIN_TEAMS;
+  const orderDrawn = Boolean(draft?.orderDrawnAt);
   const rawStatus = draft?.status ?? (league.status === 'drafting' ? 'live' : 'not_scheduled');
   // "Marcado" só com horário de verdade.
   const status = rawStatus === 'scheduled' && !draft?.scheduledAt ? 'not_scheduled' : rawStatus;
@@ -238,13 +239,18 @@ function DraftCard({
       ) : null}
 
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
+      {league.isCommissioner && !started && enoughTeams && !orderDrawn ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Sorteie a ordem primeiro para poder começar o draft.
+        </ThemedText>
+      ) : null}
 
       <View style={styles.wrap}>
         {league.isCommissioner && !started ? (
           <Button
             title="Começar o draft agora"
             loading={busy}
-            disabled={!enoughTeams}
+            disabled={!enoughTeams || !orderDrawn}
             onPress={() => void run(() => api.draftStart(league.id), openRoom)}
           />
         ) : null}
@@ -302,23 +308,23 @@ function DraftOrderSummary({
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
           {isCommissioner
-            ? 'Ainda não sorteada. Sorteie antes para todo mundo saber quando escolhe; se não, ela é sorteada quando o draft começar.'
-            : 'Ainda não sorteada. O comissário pode sortear antes; se não, ela é sorteada quando o draft começar.'}
+            ? 'Ainda não sorteada. Sorteie para todo mundo saber quando escolhe: o draft só começa com a ordem definida.'
+            : 'Ainda não sorteada. O comissário sorteia antes de começar o draft.'}
         </ThemedText>
       )}
       <ThemedText type="small" themeColor="textSecondary">
         Enquanto espera, marque seus favoritos na sala do draft: se o seu tempo acabar, a escolha
         automática pega o primeiro da sua lista que estiver livre.
       </ThemedText>
-      {isCommissioner ? (
+      {isCommissioner && !drawn ? (
         <View style={styles.wrap}>
-          <Button
-            title={drawn ? 'Sortear de novo' : 'Sortear a ordem'}
-            variant="secondary"
-            loading={busy}
-            onPress={onDraw}
-          />
+          <Button title="Sortear a ordem" variant="secondary" loading={busy} onPress={onDraw} />
         </View>
+      ) : null}
+      {drawn ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          A ordem já foi sorteada e não muda mais. Quem entrar agora vai para o fim da fila.
+        </ThemedText>
       ) : null}
     </View>
   );

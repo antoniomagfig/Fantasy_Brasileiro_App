@@ -559,7 +559,7 @@
         ]
       },
       "patch": {
-        "description": "Nome, tamanho, rodada de início, mata-mata, tempo por escolha e limite de contratações. Só antes do draft.",
+        "description": "Tamanho, rodada de início, mata-mata, tempo por escolha e tamanho do elenco: só antes do draft. O nome muda até a liga acabar (corpo só com name).",
         "operationId": "LeaguesController_update",
         "parameters": [
           {
@@ -633,7 +633,7 @@
             }
           },
           "409": {
-            "description": "LEAGUE_NOT_IN_SETUP, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT, START_ROUND_PASSED ou NO_OPEN_ROUND",
+            "description": "LEAGUE_NOT_IN_SETUP, LEAGUE_FINISHED, SIZE_BELOW_TEAMS, ROUNDS_DONT_FIT, START_ROUND_PASSED ou NO_OPEN_ROUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -1270,7 +1270,7 @@
     },
     "/v1/leagues/{id}/draft/order": {
       "post": {
-        "description": "Sorteia (ou re-sorteia) a ordem de todos os times. Só antes de o draft começar; depois ela não muda. A ordem aparece em order e orderDrawnAt do estado do draft, em teams[].draftSlot da liga e no evento draft_order_drawn. Time que entrar depois vai para o fim da ordem; time que sair fecha o buraco. Com a ordem sorteada, cada um pode montar a fila de favoritos (PUT /v1/teams/{id}/draft-queue) sabendo quando escolhe.",
+        "description": "Sorteia a ordem de todos os times, uma vez só (de novo dá 409 ORDER_ALREADY_DRAWN). Só antes de o draft começar. A ordem aparece em order e orderDrawnAt do estado do draft, em teams[].draftSlot da liga e no evento draft_order_drawn. Time que entrar depois vai para o fim da ordem; time que sair fecha o buraco. Com a ordem sorteada, cada um pode montar a fila de favoritos (PUT /v1/teams/{id}/draft-queue) sabendo quando escolhe.",
         "operationId": "DraftController_drawOrder",
         "parameters": [
           {
@@ -1324,7 +1324,7 @@
             }
           },
           "409": {
-            "description": "DRAFT_ALREADY_STARTED",
+            "description": "DRAFT_ALREADY_STARTED, ORDER_ALREADY_DRAWN",
             "content": {
               "application/json": {
                 "schema": {
@@ -1347,7 +1347,7 @@
     },
     "/v1/leagues/{id}/draft/start": {
       "post": {
-        "description": "Usa a ordem já sorteada (ou sorteia agora, se ninguém sorteou), em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).",
+        "description": "Exige a ordem já sorteada (POST .../draft/order ou marcar a data; senão 409 ORDER_NOT_DRAWN), pelo menos 4 times (8 com quartas) e que a liga ainda caiba nas rodadas que restam (senão 409 ROUNDS_DONT_FIT). Usa a ordem em snake; fecha a liga para novos times, ajusta o tamanho ao número real de times e abre a primeira vez. Cada time faz rosterSize escolhas (tamanho do elenco da liga, 15 a 18).",
         "operationId": "DraftController_start",
         "parameters": [
           {
@@ -1401,7 +1401,7 @@
             }
           },
           "409": {
-            "description": "DRAFT_ALREADY_STARTED, NOT_ENOUGH_TEAMS ou PLAYOFF_FORMAT_NEEDS_8",
+            "description": "DRAFT_ALREADY_STARTED, NOT_ENOUGH_TEAMS, PLAYOFF_FORMAT_NEEDS_8, ORDER_NOT_DRAWN ou ROUNDS_DONT_FIT",
             "content": {
               "application/json": {
                 "schema": {
@@ -3904,6 +3904,120 @@
         ]
       }
     },
+    "/v1/brasileirao/standings": {
+      "get": {
+        "operationId": "BrasileiraoController_standings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrasileiraoStandingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEASON_NOT_SYNCED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Classificação do Brasileirão da temporada atual",
+        "tags": [
+          "brasileirao"
+        ]
+      }
+    },
+    "/v1/brasileirao/round": {
+      "get": {
+        "description": "Sem number: a última rodada que já começou (em andamento ou encerrada), ou a 1 antes do início da temporada. top = quantos jogadores (padrão 10, máximo 50). Pontos pela tabela padrão: só valem os scouts da posição e jogo adiado não pontua.",
+        "operationId": "BrasileiraoController_round",
+        "parameters": [
+          {
+            "name": "top",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "number",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrasileiraoRoundDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEASON_NOT_SYNCED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Jogos de uma rodada e quem mais pontuou nela",
+        "tags": [
+          "brasileirao"
+        ]
+      }
+    },
     "/v1/internal/sync/catalog": {
       "post": {
         "operationId": "InternalController_catalog",
@@ -4362,6 +4476,8 @@
               "DRAFT_NOT_LIVE",
               "DRAFT_NOT_PAUSED",
               "DRAFT_FINISHED",
+              "ORDER_ALREADY_DRAWN",
+              "ORDER_NOT_DRAWN",
               "SCHEDULE_IN_PAST",
               "NOT_ON_CLOCK",
               "NOT_YOUR_TURN",
@@ -4414,6 +4530,12 @@
             "type": "string",
             "example": "Antonio"
           },
+          "defaultTeamName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Os Boleiros",
+            "description": "Nome do time padrão: usado ao criar ou entrar numa liga sem mandar teamName"
+          },
           "avatarUrl": {
             "type": "string",
             "nullable": true
@@ -4426,6 +4548,7 @@
         "required": [
           "id",
           "displayName",
+          "defaultTeamName",
           "avatarUrl",
           "timezone"
         ]
@@ -4501,6 +4624,13 @@
             "minLength": 1,
             "maxLength": 40
           },
+          "defaultTeamName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "Nome do time padrão (null apaga)"
+          },
           "avatarUrl": {
             "type": "string",
             "nullable": true,
@@ -4573,7 +4703,7 @@
             "minLength": 1,
             "maxLength": 30,
             "example": "Os Boleiros",
-            "description": "Nome do time do comissário"
+            "description": "Nome do time do comissário. Sem ele, vale o nome do time padrão do perfil"
           },
           "size": {
             "type": "number",
@@ -4611,8 +4741,7 @@
           }
         },
         "required": [
-          "name",
-          "teamName"
+          "name"
         ]
       },
       "LeagueSettingsDto": {
@@ -4806,12 +4935,11 @@
             "minLength": 1,
             "maxLength": 30,
             "example": "Furacão do Bairro",
-            "description": "Ignorado quando o código é de repasse (o time já tem nome)"
+            "description": "Sem ele, vale o nome do time padrão do perfil. Ignorado quando o código é de repasse (o time já tem nome)"
           }
         },
         "required": [
-          "inviteCode",
-          "teamName"
+          "inviteCode"
         ]
       },
       "JoinResultDto": {
@@ -7266,6 +7394,281 @@
         "required": [
           "code",
           "positions"
+        ]
+      },
+      "ClubStandingDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number",
+            "example": 1
+          },
+          "clubId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "FLA"
+          },
+          "badgeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "played": {
+            "type": "number",
+            "example": 10
+          },
+          "points": {
+            "type": "number",
+            "example": 22
+          },
+          "wins": {
+            "type": "number"
+          },
+          "draws": {
+            "type": "number"
+          },
+          "losses": {
+            "type": "number"
+          },
+          "goalsFor": {
+            "type": "number"
+          },
+          "goalsAgainst": {
+            "type": "number"
+          },
+          "goalDiff": {
+            "type": "number"
+          },
+          "lastResults": {
+            "type": "array",
+            "description": "Últimos 5 resultados, do mais antigo ao mais recente",
+            "items": {
+              "type": "string",
+              "enum": [
+                "V",
+                "E",
+                "D"
+              ]
+            }
+          }
+        },
+        "required": [
+          "position",
+          "clubId",
+          "shortName",
+          "badgeUrl",
+          "played",
+          "points",
+          "wins",
+          "draws",
+          "losses",
+          "goalsFor",
+          "goalsAgainst",
+          "goalDiff",
+          "lastResults"
+        ]
+      },
+      "BrasileiraoStandingsDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "table": {
+            "description": "Só jogos encerrados contam. Desempate: pontos, vitórias, saldo, gols marcados (sem confronto direto nem cartões).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubStandingDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "table"
+        ]
+      },
+      "BrasileiraoMatchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kickoffAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "live",
+              "finished",
+              "postponed"
+            ]
+          },
+          "homeShortName": {
+            "type": "string",
+            "example": "FLA"
+          },
+          "homeBadgeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeScore": {
+            "type": "number",
+            "nullable": true
+          },
+          "awayShortName": {
+            "type": "string",
+            "example": "PAL"
+          },
+          "awayBadgeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "awayScore": {
+            "type": "number",
+            "nullable": true
+          },
+          "venue": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kickoffAt",
+          "status",
+          "homeShortName",
+          "homeBadgeUrl",
+          "homeScore",
+          "awayShortName",
+          "awayBadgeUrl",
+          "awayScore",
+          "venue"
+        ]
+      },
+      "TopPlayerScoutDto": {
+        "type": "object",
+        "properties": {
+          "shortCode": {
+            "type": "string",
+            "example": "G"
+          },
+          "qty": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "shortCode",
+          "qty"
+        ]
+      },
+      "TopPlayerDto": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Arrascaeta"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "GOL",
+              "ZAG",
+              "LAT",
+              "MEI",
+              "ATA"
+            ]
+          },
+          "clubShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "FLA"
+          },
+          "clubBadgeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "points": {
+            "type": "number",
+            "example": 14.5,
+            "description": "Pontos pela tabela padrão"
+          },
+          "scouts": {
+            "description": "Scouts que valem para a posição, na ordem da tabela",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopPlayerScoutDto"
+            }
+          }
+        },
+        "required": [
+          "playerId",
+          "name",
+          "position",
+          "clubShortName",
+          "clubBadgeUrl",
+          "points",
+          "scouts"
+        ]
+      },
+      "BrasileiraoRoundDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "locked",
+              "live",
+              "closed",
+              "settled"
+            ]
+          },
+          "lastRound": {
+            "type": "number",
+            "example": 38
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrasileiraoMatchDto"
+            }
+          },
+          "topPlayers": {
+            "description": "Quem mais pontuou na rodada pela tabela padrão (jogo adiado não conta)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopPlayerDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "number",
+          "status",
+          "lastRound",
+          "matches",
+          "topPlayers"
         ]
       },
       "EntityCountsDto": {

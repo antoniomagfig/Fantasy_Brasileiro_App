@@ -15,7 +15,7 @@ import { useAuth } from '@/providers/auth-provider';
 
 const MIN_PASSWORD = 6;
 
-/** Conta: nome que aparece na liga, senha, times e sair. */
+/** Perfil: nome, nome do time padrão, senha, times e sair. */
 export function Account() {
   const theme = useTheme();
   const { session, devMode, signOut } = useAuth();
@@ -47,8 +47,9 @@ export function Account() {
   return (
     <View style={styles.stack}>
       <ProfileCard
-        key={me.data.profile.displayName}
+        key={`${me.data.profile.displayName}|${me.data.profile.defaultTeamName ?? ''}`}
         displayName={me.data.profile.displayName}
+        defaultTeamName={me.data.profile.defaultTeamName}
         email={email}
         devMode={devMode}
         onSaved={() => void me.refresh()}
@@ -102,30 +103,36 @@ export function Account() {
 
 function ProfileCard({
   displayName,
+  defaultTeamName,
   email,
   devMode,
   onSaved,
 }: {
   displayName: string;
+  defaultTeamName: string | null;
   email: string | null;
   devMode: boolean;
   onSaved(): void;
 }) {
   const theme = useTheme();
   const [name, setName] = useState(displayName);
+  const [teamName, setTeamName] = useState(defaultTeamName ?? '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
+  const trimmedTeam = teamName.trim();
+  const changed =
+    (trimmed.length > 0 && trimmed !== displayName) || trimmedTeam !== (defaultTeamName ?? '');
 
   async function save() {
-    if (!trimmed || trimmed === displayName) return;
+    if (!trimmed || !changed) return;
     setSaving(true);
     setError(null);
     setMessage(null);
     try {
-      await api.meUpdate({ displayName: trimmed });
-      setMessage('Nome salvo.');
+      await api.meUpdate({ displayName: trimmed, defaultTeamName: trimmedTeam || null });
+      setMessage('Perfil salvo.');
       onSaved();
     } catch (err) {
       setError(toApiError(err).message);
@@ -141,27 +148,37 @@ function ProfileCard({
         {email ? `Conta ${email}. ` : devMode ? 'Modo dev, sem conta. ' : ''}O seu nome aparece para
         os outros times da liga.
       </ThemedText>
-      <View style={styles.inlineRow}>
-        <View style={styles.flex}>
-          <TextField
-            label="Seu nome"
-            value={name}
-            onChangeText={(t) => {
-              setName(t);
-              setMessage(null);
-            }}
-            maxLength={40}
-            autoComplete="name"
-            onSubmitEditing={() => void save()}
-          />
-        </View>
-        <Button
-          title="Salvar"
-          loading={saving}
-          disabled={!trimmed || trimmed === displayName}
-          onPress={() => void save()}
-        />
-      </View>
+      <TextField
+        label="Seu nome"
+        value={name}
+        onChangeText={(t) => {
+          setName(t);
+          setMessage(null);
+        }}
+        maxLength={40}
+        autoComplete="name"
+      />
+      <TextField
+        label="Nome do time"
+        value={teamName}
+        onChangeText={(t) => {
+          setTeamName(t);
+          setMessage(null);
+        }}
+        maxLength={30}
+        placeholder="Ex.: Os Boleiros"
+        onSubmitEditing={() => void save()}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        O nome do time já vem preenchido quando você cria ou entra numa liga. Em cada liga dá para
+        trocar só lá, em Ajustes.
+      </ThemedText>
+      <Button
+        title="Salvar perfil"
+        loading={saving}
+        disabled={!trimmed || !changed}
+        onPress={() => void save()}
+      />
       {message ? (
         <ThemedText type="small" themeColor="textSecondary">
           {message}
@@ -296,7 +313,6 @@ const styles = StyleSheet.create({
   card: { padding: Spacing.three, borderRadius: Radius.large, gap: Spacing.two },
   flex: { flex: 1, minWidth: 120 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  inlineRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'center' },
   teamRow: {
     flexDirection: 'row',
