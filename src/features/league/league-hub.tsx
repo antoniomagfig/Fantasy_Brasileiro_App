@@ -4,8 +4,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
+import { TabBar } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { Market, type MarketTab } from '@/features/roster/market';
@@ -161,14 +161,7 @@ function Hub({
       </View>
       {champion ? <ChampionCard name={champion.name} mine={champion.isMine} /> : null}
       {beforeDraft ? null : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabs}>
-          {HUB_TABS.map((t) => (
-            <Chip key={t} label={TAB_LABELS[t]} selected={tab === t} onPress={() => setTab(t)} />
-          ))}
-        </ScrollView>
+        <TabBar tabs={HUB_TABS} labels={TAB_LABELS} value={tab} onChange={setTab} />
       )}
       {body}
     </ScrollView>
@@ -186,6 +179,5 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingBottom: Spacing.six,
   },
-  tabs: { flexDirection: 'row', gap: Spacing.one, flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

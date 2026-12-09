@@ -5,6 +5,7 @@ import { api, toApiError } from '@/api/client';
 import type { DraftStateDto, PlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { TabBar } from '@/components/tab-bar';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -225,29 +226,9 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
     ),
   };
 
-  const tabBar = (tabs: Tab[], value: Tab, onChange: (t: Tab) => void) => {
-    const chips = tabs.map((t) => (
-      <Chip
-        key={t}
-        grow={tabs.length <= 4}
-        label={TAB_LABELS[t]}
-        selected={value === t}
-        onPress={() => onChange(t)}
-      />
-    ));
-    // Cinco abas não cabem num celular estreito: rola de lado.
-    return tabs.length <= 4 ? (
-      <View style={styles.tabs}>{chips}</View>
-    ) : (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabScroll}
-        contentContainerStyle={styles.tabs}>
-        {chips}
-      </ScrollView>
-    );
-  };
+  const tabBar = (tabs: Tab[], value: Tab, onChange: (t: Tab) => void) => (
+    <TabBar tabs={tabs} labels={TAB_LABELS} value={value} onChange={onChange} bleed={!wide} />
+  );
 
   // Antes do draft: sala de espera, jogadores, favoritos e ordem. Durante: o resto.
   const sideTabs: SideTab[] = started
@@ -301,8 +282,6 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: Spacing.four },
   column: { gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  tabs: { flexDirection: 'row', gap: Spacing.one },
-  tabScroll: { flexGrow: 0 },
   gap: { gap: Spacing.three },
   scrollPad: { paddingBottom: Spacing.five },
 });

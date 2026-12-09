@@ -28,24 +28,32 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
+  const inactive = Boolean(disabled || loading);
   const filled = variant === 'primary' || variant === 'danger';
   const tint = variant === 'danger' || variant === 'dangerOutline' ? theme.danger : theme.primary;
-  const textColor = variant === 'danger' ? '#FFFFFF' : filled ? theme.onPrimary : tint;
+  // Desativado fica cinza, para não parecer um botão apertável.
+  const textColor = disabled
+    ? theme.textSecondary
+    : variant === 'danger'
+      ? '#FFFFFF'
+      : filled
+        ? theme.onPrimary
+        : tint;
+  const look = filled
+    ? { backgroundColor: disabled ? theme.backgroundSelected : tint }
+    : variant === 'ghost'
+      ? styles.ghost
+      : { borderColor: disabled ? theme.border : tint, borderWidth: 1 };
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
       style={(state) => [
         styles.base,
         size === 'small' && styles.small,
-        filled
-          ? { backgroundColor: tint }
-          : variant === 'secondary' || variant === 'dangerOutline'
-            ? { borderColor: tint, borderWidth: 1 }
-            : styles.ghost,
-        disabled && !loading && styles.disabled,
+        look,
         state.pressed && styles.pressed,
         typeof style === 'function' ? style(state) : style,
       ]}
@@ -71,6 +79,5 @@ const styles = StyleSheet.create({
   },
   small: { minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: Radius.small },
   ghost: { paddingHorizontal: Spacing.two },
-  disabled: { opacity: 0.45 },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.75 },
 });

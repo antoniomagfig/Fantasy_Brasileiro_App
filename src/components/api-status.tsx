@@ -10,7 +10,7 @@ import { ThemedView } from './themed-view';
 
 type Status = 'checking' | 'ok' | 'offline';
 
-/** Mostra se o app alcança a API (GET /health). Serve de exemplo do cliente da API. */
+/** Mostra se o app alcança a API (GET /health). No build de produção, só quando falha. */
 export function ApiStatus() {
   const [status, setStatus] = useState<Status>('checking');
   const [error, setError] = useState<string>();
@@ -29,6 +29,9 @@ export function ApiStatus() {
       active = false;
     };
   }, []);
+
+  // Fora do desenvolvimento, só aparece quando há problema.
+  if (!__DEV__ && status !== 'offline') return null;
 
   const label = { checking: 'Verificando…', ok: 'Conectado', offline: 'Sem conexão' }[status];
 

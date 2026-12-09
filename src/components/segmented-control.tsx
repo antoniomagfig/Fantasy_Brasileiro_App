@@ -1,0 +1,70 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type SegmentedControlProps<T extends string> = {
+  options: readonly { value: NoInfer<T>; label: string }[];
+  value: T;
+  onChange(value: NoInfer<T>): void;
+};
+
+/** Escolha entre duas a quatro vistas da mesma coisa (ex.: Classificação | Mata-mata). */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: SegmentedControlProps<T>) {
+  const theme = useTheme();
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[
+        styles.track,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+      ]}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.value)}
+            style={({ pressed }) => [
+              styles.segment,
+              selected && { backgroundColor: theme.primary },
+              pressed && !selected && styles.pressed,
+            ]}>
+            <ThemedText
+              type="smallBold"
+              numberOfLines={1}
+              style={{ color: selected ? theme.onPrimary : theme.textSecondary }}>
+              {o.label}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  track: {
+    flexDirection: 'row',
+    padding: Spacing.half,
+    borderRadius: Radius.medium,
+    borderWidth: 1,
+    gap: Spacing.half,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.small,
+  },
+  pressed: { opacity: 0.7 },
+});
