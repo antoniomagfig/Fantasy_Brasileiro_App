@@ -70,6 +70,20 @@ function Hub({
   const league = useApi(() => api.leaguesGet(leagueId), leagueId, roundTick);
   const schedule = useApi(() => api.competitionSchedule(leagueId), leagueId, tick);
 
+  if (league.error?.status === 404) {
+    return (
+      <View style={[styles.fill, styles.center, { backgroundColor: theme.background }]}>
+        <View style={styles.padded}>
+          <EmptyState
+            title="Liga não encontrada"
+            description="Ela foi excluída pelo comissário ou você não faz mais parte dela."
+          />
+          <Button title="Voltar para Ligas" onPress={() => router.dismissTo('/')} />
+        </View>
+      </View>
+    );
+  }
+
   if (!league.data) {
     return (
       <View style={[styles.fill, styles.center, { backgroundColor: theme.background }]}>
@@ -141,6 +155,7 @@ function Hub({
         <Button
           title="Ajustes"
           variant="secondary"
+          size="small"
           onPress={() => router.push({ pathname: '/liga/[id]/ajustes', params: { id: leagueId } })}
         />
       </View>

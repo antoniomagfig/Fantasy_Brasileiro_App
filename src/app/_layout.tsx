@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { Colors } from '@/constants/theme';
 import { usePendingInvite } from '@/features/leagues/pending-invite';
+import { useUnreadPolling } from '@/features/notifications/unread-store';
 import { usePushNotifications } from '@/features/notifications/use-push-notifications';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
@@ -46,6 +47,7 @@ function RootNavigator() {
   usePendingInvite(signedIn);
   // Na sessão de recuperação de senha o usuário ainda não entrou de verdade.
   usePushNotifications(loading || recovering ? null : (session?.user.id ?? null));
+  useUnreadPolling(signedIn && !loading && !recovering);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -81,6 +83,10 @@ function RootNavigator() {
         <Stack.Screen
           name="liga/[id]/ajustes"
           options={{ headerShown: true, headerBackTitle: 'Liga' }}
+        />
+        <Stack.Screen
+          name="notificacoes"
+          options={{ headerShown: true, headerBackTitle: 'Voltar' }}
         />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn && !recovering}>

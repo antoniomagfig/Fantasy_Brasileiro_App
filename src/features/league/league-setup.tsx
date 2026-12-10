@@ -498,7 +498,7 @@ function TeamsCard({ league, onChanged }: { league: LeagueDto; onChanged(): void
                     title={team.isMine ? 'Sair' : 'Remover'}
                     loading={busy}
                     onPress={() => void remove(team)}
-                    style={{ backgroundColor: theme.danger }}
+                    variant="danger"
                   />
                   <Button
                     title="Cancelar"

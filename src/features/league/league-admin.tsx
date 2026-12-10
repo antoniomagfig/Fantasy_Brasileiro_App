@@ -19,7 +19,7 @@ import { useApi } from './use-api';
 
 /**
  * Ajustes da liga: nome do seu time, sair da liga, repasse de times (só o
- * comissário), regras e pontuação.
+ * comissário), regras, pontuação e exclusão da liga (só o comissário).
  */
 export function LeagueAdmin({ leagueId }: { leagueId: string }) {
   const theme = useTheme();
@@ -65,6 +65,7 @@ export function LeagueAdmin({ leagueId }: { leagueId: string }) {
       ) : null}
       <RulesCard league={data} onChanged={refresh} />
       <ScoringCard league={data} />
+      {data.isCommissioner ? <DeleteLeagueCard league={data} /> : null}
     </ScrollView>
   );
 }
@@ -214,7 +215,7 @@ function MyTeamCard({
                 title="Sair da liga"
                 loading={leaving}
                 onPress={() => void leave()}
-                style={{ backgroundColor: theme.danger }}
+                variant="danger"
               />
               <Button title="Cancelar" variant="secondary" onPress={() => setConfirmLeave(false)} />
             </View>
@@ -223,7 +224,7 @@ function MyTeamCard({
           <View style={styles.wrap}>
             <Button
               title="Sair da liga"
-              variant="secondary"
+              variant="dangerOutline"
               onPress={() => setConfirmLeave(true)}
             />
           </View>
@@ -347,6 +348,105 @@ function HandoverCard({ league }: { league: LeagueDto }) {
   );
 }
 
+/** Mesma regra do backend: ignora maiúsculas e espaços sobrando. */
+export function sameLeagueName(typed: string, name: string): boolean {
+  const norm = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+  return norm(typed) === norm(name);
+}
+
+/** Comissário exclui a liga, confirmando pelo nome. Não tem volta. */
+function DeleteLeagueCard({ league }: { league: LeagueDto }) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const others = league.teams.filter((t) => !t.isMine && t.ownerId !== null).length;
+  const matches = sameLeagueName(typed, league.name);
+
+  async function remove() {
+    if (!matches) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await api.leaguesRemove(league.id, { name: typed });
+      router.dismissTo('/');
+    } catch (err) {
+      setError(toApiError(err).message);
+      setDeleting(false);
+    }
+  }
+
+  const consequences = [
+    league.status === 'setup'
+      ? 'Os times inscritos e a configuração da liga são apagados.'
+      : 'Times, elencos, escalações, confrontos, classificação, trocas e histórico são apagados.',
+    others > 0
+      ? `${others === 1 ? 'O outro participante recebe' : `Os outros ${others} participantes recebem`} uma notificação de que a liga foi excluída.`
+      : null,
+    'Não dá para desfazer.',
+  ].filter(Boolean);
+
+  return (
+    <ThemedView
+      type="backgroundElement"
+      style={[styles.card, styles.dangerCard, { borderColor: theme.danger }]}>
+      <ThemedText type="subtitle" style={{ color: theme.danger }}>
+        Excluir liga
+      </ThemedText>
+      {open ? (
+        <View style={styles.confirm}>
+          {consequences.map((line) => (
+            <ThemedText key={line} type="small">
+              • {line}
+            </ThemedText>
+          ))}
+          <TextField
+            label={`Para confirmar, digite o nome da liga: ${league.name}`}
+            value={typed}
+            onChangeText={(t) => {
+              setTyped(t);
+              setError(null);
+            }}
+            placeholder={league.name}
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={80}
+            onSubmitEditing={() => void remove()}
+          />
+          <View style={styles.wrap}>
+            <Button
+              title="Excluir para sempre"
+              variant="danger"
+              disabled={!matches}
+              loading={deleting}
+              onPress={() => void remove()}
+            />
+            <Button
+              title="Cancelar"
+              variant="secondary"
+              onPress={() => {
+                setOpen(false);
+                setTyped('');
+              }}
+            />
+          </View>
+        </View>
+      ) : (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Apaga a liga para todo mundo, em qualquer fase. Só o comissário pode fazer isso.
+          </ThemedText>
+          <View style={styles.wrap}>
+            <Button title="Excluir liga…" variant="dangerOutline" onPress={() => setOpen(true)} />
+          </View>
+        </>
+      )}
+      {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
+    </ThemedView>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
@@ -360,6 +460,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.six,
   },
   card: { padding: Spacing.three, borderRadius: Radius.large, gap: Spacing.two },
+  dangerCard: { borderWidth: 1, marginTop: Spacing.three },
   flex: { flex: 1, minWidth: 120 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'center' },
   inlineRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },

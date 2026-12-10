@@ -6,7 +6,8 @@ export default function LigasScreen() {
   return (
     <Screen>
       <MyLeagues />
-      <ApiStatus />
+      {/* Diagnóstico da conexão com a API: só em desenvolvimento. */}
+      {__DEV__ ? <ApiStatus /> : null}
     </Screen>
   );
 }
