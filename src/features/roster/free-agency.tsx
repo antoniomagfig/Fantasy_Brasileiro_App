@@ -10,6 +10,7 @@ import type {
 } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
@@ -276,21 +277,16 @@ export function FreeAgency({ leagueId, teamId }: { leagueId: string; teamId: str
             },
           ]}
         />
-        <View style={styles.chips}>
-          <Chip
-            label="Todas"
-            selected={filters.position === null}
-            onPress={() => setFilters((f) => ({ ...f, position: null }))}
-          />
-          {POSITIONS.map((p) => (
-            <Chip
-              key={p}
-              label={p}
-              selected={filters.position === p}
-              onPress={() => setFilters((f) => ({ ...f, position: f.position === p ? null : p }))}
-            />
-          ))}
-        </View>
+        <SegmentedControl
+          options={[
+            { value: 'all', label: 'Todas' },
+            ...POSITIONS.map((p) => ({ value: p, label: p })),
+          ]}
+          value={filters.position ?? 'all'}
+          onChange={(v) =>
+            setFilters((f) => ({ ...f, position: v === 'all' ? null : (v as typeof f.position) }))
+          }
+        />
         {clubs.data ? (
           <ClubFilter
             clubs={clubs.data}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { LineupDto, LineupPlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
@@ -95,7 +95,10 @@ export function LineupEditor({ teamId }: { teamId: string }) {
 
   const field = (
     <View style={styles.gap}>
-      <View style={styles.chips}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}>
         {FORMATION_CODES.map((code) => (
           <Chip
             key={code}
@@ -111,7 +114,7 @@ export function LineupEditor({ teamId }: { teamId: string }) {
             }
           />
         ))}
-      </View>
+      </ScrollView>
       {editable ? (
         <ThemedText type="small" themeColor="textSecondary">
           {selected
@@ -322,14 +325,16 @@ function BenchRow({
       style={({ pressed }) => [
         styles.benchRow,
         {
-          backgroundColor: selected ? theme.backgroundSelected : theme.backgroundElement,
-          borderColor: selected ? theme.accent : target ? theme.primary : 'transparent',
+          backgroundColor: selected ? theme.backgroundSelected : 'transparent',
+          borderColor: target ? theme.primary : 'transparent',
+          borderBottomColor: target ? theme.primary : theme.border,
+          borderLeftColor: selected || target ? theme.primary : 'transparent',
         },
         target && !selected && styles.dashed,
         pressed && styles.pressed,
       ]}>
-      <View style={[styles.posBadge, { backgroundColor: theme.background }]}>
-        <ThemedText type="smallBold">{player.position}</ThemedText>
+      <View style={[styles.posBadge, { backgroundColor: theme.backgroundSelected }]}>
+        <ThemedText type="label">{player.position}</ThemedText>
       </View>
       <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={24} />
       <View style={styles.flex}>
@@ -350,7 +355,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   columns: { flexDirection: 'row', gap: Spacing.four, alignItems: 'flex-start' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chips: { flexDirection: 'row', gap: Spacing.two },
   card: { padding: Spacing.three, borderRadius: Radius.medium, gap: Spacing.one },
   banner: {
     padding: Spacing.three,
@@ -364,9 +369,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    padding: Spacing.two + Spacing.one,
-    borderRadius: Radius.medium,
-    borderWidth: 2,
+    paddingVertical: Spacing.two + Spacing.one,
+    paddingHorizontal: Spacing.two,
+    borderWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 3,
   },
   dashed: { borderStyle: 'dashed' },
   posBadge: {

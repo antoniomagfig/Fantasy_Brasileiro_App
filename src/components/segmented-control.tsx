@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.one,
     borderRadius: Radius.small,
     borderWidth: 1,
     borderColor: 'transparent',

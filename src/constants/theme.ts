@@ -32,13 +32,16 @@ const Night = {
   gold: '#F2C230',
   silver: '#C3CAE3',
   bronze: '#D08A55',
-  /** Gramado noturno da escalação. */
-  pitch: '#0C1A4A',
-  pitchStripe: '#0A1640',
-  pitchLine: 'rgba(242, 194, 48, 0.45)',
-  /** Fundo da camisa de quem está no campo e texto em cima dela. */
-  shirt: '#E8EBFA',
-  onShirt: '#0A0E33',
+  /** Gramado da escalação: faixas de corte, como no estádio. */
+  pitch: '#1D6B3B',
+  pitchStripe: '#196034',
+  pitchLine: 'rgba(255, 255, 255, 0.55)',
+  /** Camisa de quem está no campo: marinho com gola dourada. */
+  shirt: '#121C5E',
+  shirtTrim: '#F2C230',
+  onShirt: '#FFFFFF',
+  /** Fundo do placar (caixa dos números), mais escuro que a superfície. */
+  scoreboard: '#04061A',
 } as const;
 
 export const Colors = {

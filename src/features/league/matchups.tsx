@@ -12,7 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { formatPoints } from './components/player-badge';
 import { RoundPicker } from './components/round-picker';
-import { MATCHUP_STATUS_TEXT, STAGE_TEXT, defaultRound, roundOptions } from './rounds';
+import { STAGE_TEXT, defaultRound, roundOptions } from './rounds';
 import { useApi } from './use-api';
 import { useLeagueLive } from './use-league-events';
 
@@ -59,22 +59,36 @@ export function Matchups({
         <ThemedText themeColor="textSecondary">{result.error.message}</ThemedText>
       ) : null}
       {!result.data && !result.error ? <Loading rows={4} /> : null}
-      {sorted.map((m) => (
-        <MatchupCard
-          key={m.id}
-          matchup={m}
-          myTeamId={myTeamId}
-          onPress={() =>
-            router.push({
-              pathname: '/liga/[id]/confronto/[matchupId]',
-              params: { id: leagueId, matchupId: m.id },
-            })
-          }
-        />
-      ))}
+      {sorted[0] ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {STAGE_TEXT[sorted[0].stage]}, {STATUS_SHORT[sorted[0].status]}
+        </ThemedText>
+      ) : null}
+      <View>
+        {sorted.map((m) => (
+          <MatchupCard
+            key={m.id}
+            matchup={m}
+            myTeamId={myTeamId}
+            showMeta={false}
+            onPress={() =>
+              router.push({
+                pathname: '/liga/[id]/confronto/[matchupId]',
+                params: { id: leagueId, matchupId: m.id },
+              })
+            }
+          />
+        ))}
+      </View>
     </View>
   );
 }
+
+const STATUS_SHORT: Record<MatchupDto['status'], string> = {
+  scheduled: 'antes da trava',
+  live: 'ao vivo',
+  final: 'encerrado',
+};
 
 function involves(m: MatchupDto, teamId: string | null): boolean {
   return Boolean(teamId && (m.home.teamId === teamId || m.away?.teamId === teamId));
@@ -84,29 +98,51 @@ export function MatchupCard({
   matchup,
   myTeamId,
   onPress,
+  showMeta = true,
 }: {
   matchup: MatchupDto;
   myTeamId: string | null;
   onPress?: () => void;
+  /** Fase e situação acima do placar. Na lista só aparece quando está ao vivo. */
+  showMeta?: boolean;
 }) {
   const theme = useTheme();
   const mine = involves(matchup, myTeamId);
   const { home, away } = matchup;
-  const statusColor = matchup.status === 'live' ? theme.danger : theme.textSecondary;
+  const live = matchup.status === 'live';
+  const scheduled = matchup.status === 'scheduled';
 
-  const side = (teamId: string, name: string, points: number | null, align: 'left' | 'right') => {
+  // Placar no estilo da transmissão: nome | caixa do placar | caixa | nome.
+  // A caixa do vencedor fica dourada.
+  const name = (teamId: string, teamName: string, align: 'left' | 'right') => (
+    <View style={[styles.team, align === 'right' && styles.teamRight]}>
+      <ThemedText
+        type={matchup.winnerTeamId === teamId || teamId === myTeamId ? 'smallBold' : 'small'}
+        numberOfLines={2}
+        style={{ textAlign: align }}>
+        {teamName}
+      </ThemedText>
+      {teamId === myTeamId ? (
+        <ThemedText type="small" themeColor="primary" style={{ textAlign: align }}>
+          seu time
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+  const box = (teamId: string, points: number | null) => {
     const winner = matchup.winnerTeamId === teamId;
     return (
-      <View style={[styles.side, align === 'right' && styles.sideRight]}>
+      <View
+        style={[
+          styles.box,
+          { backgroundColor: winner ? theme.primary : theme.scoreboard, borderColor: theme.border },
+        ]}>
         <ThemedText
-          type={winner ? 'smallBold' : 'small'}
-          numberOfLines={2}
-          style={[styles.teamName, { textAlign: align }]}>
-          {name}
-          {teamId === myTeamId ? ' (você)' : ''}
-        </ThemedText>
-        <ThemedText type="subtitle" style={winner ? { color: theme.primary } : undefined}>
-          {matchup.status === 'scheduled' ? '–' : formatPoints(points)}
+          type="subtitle"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.boxText, { color: winner ? theme.onPrimary : theme.text }]}>
+          {scheduled ? '–' : formatPoints(points)}
         </ThemedText>
       </View>
     );
@@ -120,33 +156,33 @@ export function MatchupCard({
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: mine ? theme.backgroundSelected : theme.backgroundElement,
-          borderColor: mine ? theme.primary : 'transparent',
+          borderBottomColor: theme.border,
+          borderLeftColor: mine ? theme.primary : 'transparent',
+          backgroundColor: mine ? theme.backgroundElement : 'transparent',
         },
         pressed && styles.pressed,
       ]}>
-      <View style={styles.meta}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {STAGE_TEXT[matchup.stage]}
-        </ThemedText>
-        <ThemedText type="smallBold" style={{ color: statusColor }}>
-          {MATCHUP_STATUS_TEXT[matchup.status]}
-        </ThemedText>
-      </View>
+      {showMeta || live ? (
+        <View style={styles.meta}>
+          {live ? <View style={[styles.liveDot, { backgroundColor: theme.danger }]} /> : null}
+          <ThemedText type="small" style={{ color: live ? theme.danger : theme.textSecondary }}>
+            {STAGE_TEXT[matchup.stage]}, {STATUS_SHORT[matchup.status]}
+          </ThemedText>
+        </View>
+      ) : null}
       <View style={styles.score}>
-        {side(home.teamId, home.teamName, home.points, 'left')}
-        <ThemedText type="small" themeColor="textSecondary">
-          x
-        </ThemedText>
+        {name(home.teamId, home.teamName, 'right')}
+        {box(home.teamId, home.points)}
         {away ? (
-          side(away.teamId, away.teamName, away.points, 'right')
+          box(away.teamId, away.points)
         ) : (
-          <View style={[styles.side, styles.sideRight]}>
+          <View style={[styles.box, { borderColor: theme.border }]}>
             <ThemedText type="small" themeColor="textSecondary">
-              Folga
+              folga
             </ThemedText>
           </View>
         )}
+        {away ? name(away.teamId, away.teamName, 'left') : <View style={styles.team} />}
       </View>
     </Pressable>
   );
@@ -154,11 +190,31 @@ export function MatchupCard({
 
 const styles = StyleSheet.create({
   gap: { gap: Spacing.three },
-  card: { padding: Spacing.three, borderRadius: Radius.medium, gap: Spacing.two, borderWidth: 2 },
-  meta: { flexDirection: 'row', justifyContent: 'space-between' },
-  score: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  side: { flex: 1, gap: Spacing.half },
-  sideRight: { alignItems: 'flex-end' },
-  teamName: { alignSelf: 'stretch' },
+  card: {
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.two,
+    gap: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 3,
+  },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.one,
+  },
+  liveDot: { width: 6, height: 6, borderRadius: 3 },
+  score: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  team: { flex: 1, gap: 0 },
+  teamRight: { alignItems: 'flex-end' },
+  box: {
+    width: 64,
+    height: 44,
+    borderRadius: Radius.small,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxText: { fontSize: 24, lineHeight: 28, fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.7 },
 });

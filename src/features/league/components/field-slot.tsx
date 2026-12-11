@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LineupPlayerDto } from '@/api/generated';
 import { ClubBadge } from '@/components/club-badge';
-import { fontFamilyFor, Radius, Spacing } from '@/constants/theme';
+import { Jersey } from '@/components/jersey';
+import { fontFamilyFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { STATUS_LABELS } from './player-badge';
@@ -42,7 +43,6 @@ export function FieldSlot({
 }: FieldSlotProps) {
   const theme = useTheme();
   const status = player && showStatus ? STATUS_LABELS[player.status] : null;
-  const ring = selected ? theme.primary : target ? theme.text : 'transparent';
 
   return (
     <Pressable
@@ -52,19 +52,8 @@ export function FieldSlot({
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [styles.slot, (pressed || faded) && styles.dim]}>
-      <View
-        style={[
-          styles.shirt,
-          {
-            backgroundColor: player ? theme.shirt : 'transparent',
-            borderColor: player ? ring : selected ? ring : theme.pitchLine,
-          },
-          !player && styles.dashed,
-          target && !selected && styles.dashed,
-        ]}>
-        <Text style={[styles.shirtText, { color: player ? theme.onShirt : theme.textSecondary }]}>
-          {badge ?? position}
-        </Text>
+      <View>
+        <Jersey label={badge ?? position} selected={selected} target={target} empty={!player} />
         {player ? (
           <View style={styles.crest}>
             <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={18} />
@@ -82,10 +71,15 @@ export function FieldSlot({
           />
         ) : null}
       </View>
-      <Text numberOfLines={1} style={[styles.name, { color: theme.text }]}>
-        {player ? player.name : 'Vazio'}
-      </Text>
-      <Text numberOfLines={1} style={[styles.caption, { color: theme.textSecondary }]}>
+      {/* Plaquinha do nome, como no gráfico de escalação da transmissão. */}
+      <View style={[styles.plate, selected && { backgroundColor: theme.shirtTrim }]}>
+        <Text
+          numberOfLines={1}
+          style={[styles.name, { color: selected ? theme.shirt : '#FFFFFF' }]}>
+          {player ? player.name : 'Vazio'}
+        </Text>
+      </View>
+      <Text numberOfLines={1} style={styles.caption}>
         {status ?? caption ?? (player ? (player.clubShortName ?? '') : 'sem jogador')}
       </Text>
     </Pressable>
@@ -93,26 +87,9 @@ export function FieldSlot({
 }
 
 const styles = StyleSheet.create({
-  slot: { alignItems: 'center', flex: 1, minWidth: 0, maxWidth: 84, gap: Spacing.half },
+  slot: { alignItems: 'center', flex: 1, minWidth: 0, maxWidth: 88, gap: 3 },
   dim: { opacity: 0.55 },
-  // Placa de número de camisa: retângulo de canto curto, não bolinha.
-  shirt: {
-    width: 46,
-    height: 40,
-    borderRadius: Radius.small,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-  },
-  dashed: { borderStyle: 'dashed', borderWidth: 1 },
-  shirtText: {
-    fontFamily: fontFamilyFor('display', 700),
-    fontSize: 17,
-    lineHeight: 20,
-    letterSpacing: 0.3,
-    fontVariant: ['tabular-nums'],
-  },
-  crest: { position: 'absolute', bottom: -6, left: -8 },
+  crest: { position: 'absolute', bottom: -4, left: -6 },
   dot: {
     position: 'absolute',
     top: -2,
@@ -122,15 +99,24 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 2,
   },
+  plate: {
+    maxWidth: '100%',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 2,
+    backgroundColor: 'rgba(4, 6, 26, 0.72)',
+  },
   name: {
     fontFamily: fontFamilyFor('body', 600),
     fontSize: 12,
+    lineHeight: 16,
     textAlign: 'center',
-    maxWidth: '100%',
   },
   caption: {
-    fontFamily: fontFamilyFor('body', 400),
+    fontFamily: fontFamilyFor('body', 500),
+    color: 'rgba(255, 255, 255, 0.85)',
     fontSize: 11,
+    lineHeight: 14,
     textAlign: 'center',
     maxWidth: '100%',
   },

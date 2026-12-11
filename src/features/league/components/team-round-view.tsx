@@ -39,7 +39,7 @@ export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; league
             {round.status === 'final' ? 'final' : 'parcial'}
           </ThemedText>
         </View>
-        <ThemedText type="title" style={{ color: theme.primary }}>
+        <ThemedText type="display" style={{ color: theme.primary }}>
           {formatPoints(round.points)}
         </ThemedText>
       </ThemedView>

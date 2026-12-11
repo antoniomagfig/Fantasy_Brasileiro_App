@@ -13,11 +13,11 @@ type PitchProps<T extends Slotted> = {
   renderSlot(player: T | null, position: Position, key: string): ReactNode;
 };
 
-// Gramado noturno: faixas em azul e as linhas em ouro fino, como o campo
-// visto da tribuna com os refletores acesos.
+// Gramado com faixas de corte e linhas brancas, como visto da tribuna.
 const GRASS = Colors.dark.pitch;
 const GRASS_DARK = Colors.dark.pitchStripe;
 const LINE = Colors.dark.pitchLine;
+const STRIPES = 8;
 
 /**
  * Campo com os titulares na formação: ataque em cima, goleiro embaixo.
@@ -48,11 +48,16 @@ export function Pitch<T extends Slotted>({ formation, starters, renderSlot }: Pi
 
   return (
     <View style={styles.pitch}>
-      <View style={[styles.stripe, styles.stripeTop]} />
-      <View style={[styles.stripe, styles.stripeBottom]} />
+      {Array.from({ length: STRIPES / 2 }, (_, i) => (
+        <View key={i} style={[styles.stripe, { top: `${(i * 2 + 1) * (100 / STRIPES)}%` }]} />
+      ))}
       <View style={styles.midLine} />
       <View style={styles.circle} />
+      <View style={styles.spot} />
+      <View style={styles.boxTop} />
+      <View style={styles.smallBoxTop} />
       <View style={styles.box} />
+      <View style={styles.smallBox} />
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
           {row.map(({ player, position }, i) =>
@@ -75,9 +80,54 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: LINE,
   },
-  stripe: { position: 'absolute', left: 0, right: 0, height: '25%', backgroundColor: GRASS_DARK },
-  stripeTop: { top: '12.5%' },
-  stripeBottom: { top: '62.5%' },
+  stripe: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: `${100 / STRIPES}%`,
+    backgroundColor: GRASS_DARK,
+  },
+  spot: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    width: 6,
+    height: 6,
+    marginLeft: -3,
+    marginTop: -3,
+    borderRadius: 3,
+    backgroundColor: LINE,
+  },
+  boxTop: {
+    position: 'absolute',
+    top: 0,
+    left: '25%',
+    right: '25%',
+    height: '14%',
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderColor: LINE,
+  },
+  smallBoxTop: {
+    position: 'absolute',
+    top: 0,
+    left: '38%',
+    right: '38%',
+    height: '5%',
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderColor: LINE,
+  },
+  smallBox: {
+    position: 'absolute',
+    bottom: 0,
+    left: '38%',
+    right: '38%',
+    height: '5%',
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: LINE,
+  },
   midLine: {
     position: 'absolute',
     left: 0,
