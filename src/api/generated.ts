@@ -178,6 +178,7 @@ export const ApiErrorDtoCode = {
   TRADE_NOT_PENDING: 'TRADE_NOT_PENDING',
   TRADE_INVALID: 'TRADE_INVALID',
   CONFIRMATION_MISMATCH: 'CONFIRMATION_MISMATCH',
+  SYNC_RUNNING: 'SYNC_RUNNING',
   INTERNAL: 'INTERNAL',
 } as const;
 
@@ -1941,6 +1942,142 @@ export interface UnreadCountDto {
   unread: number;
 }
 
+export type AdminEnvironmentDtoNodeEnv =
+  (typeof AdminEnvironmentDtoNodeEnv)[keyof typeof AdminEnvironmentDtoNodeEnv];
+
+export const AdminEnvironmentDtoNodeEnv = {
+  development: 'development',
+  test: 'test',
+  production: 'production',
+} as const;
+
+export interface AdminEnvironmentDto {
+  nodeEnv: AdminEnvironmentDtoNodeEnv;
+  dataProvider: string;
+  /** Modo replay (SEASON_REPLAY) ligado */
+  replay: boolean;
+  /** Swagger em /docs (SWAGGER_ENABLED) */
+  swagger: boolean;
+  /**
+   * Cron da sincronização automática (SYNC_CRON); null = desligada
+   * @nullable
+   */
+  syncCron: string | null;
+  /** Chave de serviço configurada (as rotas /v1/internal funcionam). Só diz se existe, nunca o valor. */
+  serviceKeyConfigured: boolean;
+  /** Contas em ADMIN_USER_IDS */
+  admins: number;
+}
+
+export interface AdminClocksDto {
+  /** DRAFT_CLOCK_MS; 0 = desligado */
+  draftMs: number;
+  /** ROUNDS_CLOCK_MS; 0 = desligado */
+  roundsMs: number;
+  /** PUSH_CLOCK_MS; 0 = desligado */
+  pushMs: number;
+  /** PUSH_LINEUP_REMINDER_MINUTES; 0 = sem lembrete */
+  lineupReminderMinutes: number;
+}
+
+export interface AdminRoundCountsDto {
+  scheduled: number;
+  locked: number;
+  live: number;
+  closed: number;
+  settled: number;
+}
+
+export type AdminRoundDtoStatus = (typeof AdminRoundDtoStatus)[keyof typeof AdminRoundDtoStatus];
+
+export const AdminRoundDtoStatus = {
+  scheduled: 'scheduled',
+  locked: 'locked',
+  live: 'live',
+  closed: 'closed',
+  settled: 'settled',
+} as const;
+
+export interface AdminRoundDto {
+  number: number;
+  status: AdminRoundDtoStatus;
+  /** @nullable */
+  locksAt: string | null;
+  /** @nullable */
+  closedAt: string | null;
+  /** @nullable */
+  faOpensAt: string | null;
+  /** @nullable */
+  settlesAt: string | null;
+}
+
+export interface AdminSeasonDto {
+  year: number;
+  provider: string;
+  /** Última vez que a sincronização mexeu na temporada */
+  updatedAt: string;
+  clubs: number;
+  /** Jogadores ativos na lista do provedor */
+  players: number;
+  rounds: AdminRoundCountsDto;
+  /**
+   * Rodada em andamento (travada ou ao vivo)
+   * @nullable
+   */
+  current: AdminRoundDto | null;
+  /**
+   * Próxima rodada ainda não travada
+   * @nullable
+   */
+  next: AdminRoundDto | null;
+  /**
+   * Última rodada fechada ou consolidada
+   * @nullable
+   */
+  lastClosed: AdminRoundDto | null;
+}
+
+export interface AdminLeagueCountsDto {
+  setup: number;
+  drafting: number;
+  regular: number;
+  playoffs: number;
+  finished: number;
+}
+
+export interface AdminPushDto {
+  /** Push na fila, ainda não enviados */
+  pending: number;
+  /** Push com erro nas últimas 24 h */
+  failedLastDay: number;
+}
+
+export interface AdminOverviewDto {
+  serverNow: string;
+  environment: AdminEnvironmentDto;
+  clocks: AdminClocksDto;
+  /**
+   * null se a temporada ainda não foi sincronizada
+   * @nullable
+   */
+  season: AdminSeasonDto | null;
+  /**
+   * Estado do mercado; null sem temporada
+   * @nullable
+   */
+  market: FreeAgencyWindowDto | null;
+  leagues: AdminLeagueCountsDto;
+  push: AdminPushDto;
+}
+
+export interface AdminReplayResetDto {
+  /**
+   * @minimum 1
+   * @maximum 38
+   */
+  from: number;
+}
+
 export type CompetitionMatchupsParams = {
   round?: number;
 };
@@ -2959,6 +3096,92 @@ export const notificationsRead = (id: string, options?: SecondParameter<typeof r
   return request<void>({ url: `/v1/notifications/${id}/read`, method: 'POST' }, options);
 };
 
+/**
+ * Configuração vinda do ambiente (só leitura, sem segredos), relógios, temporada e rodadas, mercado, ligas por fase e fila de push.
+ * @summary Retrato do servidor para o painel do admin
+ */
+export const adminOverview = (options?: SecondParameter<typeof request<AdminOverviewDto>>) => {
+  return request<AdminOverviewDto>({ url: `/v1/admin/overview`, method: 'GET' }, options);
+};
+
+/**
+ * O mesmo que POST v1/internal/sync/catalog. Leva alguns segundos (uma chamada ao provedor por rodada). Uma sincronização por vez: 409 SYNC_RUNNING se outra estiver rodando.
+ * @summary Sincroniza temporada, clubes, jogadores e calendário
+ */
+export const adminSyncCatalog = (
+  options?: SecondParameter<typeof request<CatalogSyncResultDto>>,
+) => {
+  return request<CatalogSyncResultDto>({ url: `/v1/admin/sync/catalog`, method: 'POST' }, options);
+};
+
+/**
+ * O mesmo que POST v1/internal/ingest/rounds/:number. Recalcula os pontos das ligas se a rodada já travou. 409 SYNC_RUNNING se outra sincronização estiver rodando.
+ * @summary Importa jogos e scouts de uma rodada
+ */
+export const adminSyncRound = (
+  number: number,
+  options?: SecondParameter<typeof request<RoundSyncResultDto>>,
+) => {
+  return request<RoundSyncResultDto>(
+    { url: `/v1/admin/sync/rounds/${number}`, method: 'POST' },
+    options,
+  );
+};
+
+/**
+ * Trava, fecha e consolida o que já venceu, sem esperar o relógio (ROUNDS_CLOCK_MS). Não adianta nenhum horário.
+ * @summary Roda agora o ciclo das rodadas
+ */
+export const adminTick = (options?: SecondParameter<typeof request<RoundsTickResultDto>>) => {
+  return request<RoundsTickResultDto>({ url: `/v1/admin/rounds/tick`, method: 'POST' }, options);
+};
+
+/**
+ * O mesmo que POST v1/internal/rounds/:number/recompute. Rodada ainda não travada ou já consolidada não muda.
+ * @summary Recalcula pontos, confrontos e classificação de uma rodada
+ */
+export const adminRecompute = (
+  number: number,
+  options?: SecondParameter<typeof request<RoundProcessResultDto>>,
+) => {
+  return request<RoundProcessResultDto>(
+    { url: `/v1/admin/rounds/${number}/recompute`, method: 'POST' },
+    options,
+  );
+};
+
+/**
+ * Só com SEASON_REPLAY=true (403 REPLAY_DISABLED). O mesmo que POST v1/internal/replay/advance.
+ * @summary Replay: joga a próxima rodada
+ */
+export const adminReplayAdvance = (
+  options?: SecondParameter<typeof request<ReplayAdvanceResultDto>>,
+) => {
+  return request<ReplayAdvanceResultDto>(
+    { url: `/v1/admin/replay/advance`, method: 'POST' },
+    options,
+  );
+};
+
+/**
+ * Só com SEASON_REPLAY=true (403 REPLAY_DISABLED). Recusa (409 REPLAY_ROUNDS_PLAYED) se alguma liga já jogou uma delas, então não apaga pontos de ninguém.
+ * @summary Replay: reabre as rodadas a partir de `from`
+ */
+export const adminReplayReset = (
+  adminReplayResetDto: BodyType<AdminReplayResetDto>,
+  options?: SecondParameter<typeof request<ReplayResetResultDto>>,
+) => {
+  return request<ReplayResetResultDto>(
+    {
+      url: `/v1/admin/replay/reset`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: adminReplayResetDto,
+    },
+    options,
+  );
+};
+
 export type HealthCheckResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>;
 export type DataStatusResult = NonNullable<Awaited<ReturnType<typeof dataStatus>>>;
 export type DataClubsResult = NonNullable<Awaited<ReturnType<typeof dataClubs>>>;
@@ -3062,3 +3285,10 @@ export type NotificationsReadAllResult = NonNullable<
   Awaited<ReturnType<typeof notificationsReadAll>>
 >;
 export type NotificationsReadResult = NonNullable<Awaited<ReturnType<typeof notificationsRead>>>;
+export type AdminOverviewResult = NonNullable<Awaited<ReturnType<typeof adminOverview>>>;
+export type AdminSyncCatalogResult = NonNullable<Awaited<ReturnType<typeof adminSyncCatalog>>>;
+export type AdminSyncRoundResult = NonNullable<Awaited<ReturnType<typeof adminSyncRound>>>;
+export type AdminTickResult = NonNullable<Awaited<ReturnType<typeof adminTick>>>;
+export type AdminRecomputeResult = NonNullable<Awaited<ReturnType<typeof adminRecompute>>>;
+export type AdminReplayAdvanceResult = NonNullable<Awaited<ReturnType<typeof adminReplayAdvance>>>;
+export type AdminReplayResetResult = NonNullable<Awaited<ReturnType<typeof adminReplayReset>>>;
