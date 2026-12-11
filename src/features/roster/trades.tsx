@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { TradeDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Spacing } from '@/constants/theme';
 import { useApi } from '@/features/league/use-api';
 
@@ -43,7 +44,7 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState<string | null>(null);
 
-  if (!trades.data && !trades.error) return <ActivityIndicator style={styles.pad} />;
+  if (!trades.data && !trades.error) return <Loading rows={3} avatar={false} />;
   if (!trades.data) {
     return (
       <View style={styles.gap}>
@@ -171,7 +172,7 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
             }}
           />
         ) : (
-          <ActivityIndicator />
+          <Loading variant="card" />
         )
       ) : null}
     </View>

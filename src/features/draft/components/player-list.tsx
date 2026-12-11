@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { PlayerDto } from '@/api/generated';
@@ -8,6 +8,7 @@ import { Chip } from '@/components/chip';
 import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading, LoadingMore } from '@/components/loading';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -205,7 +206,7 @@ export function PlayerList({
         ListFooterComponent={
           hasMore ? (
             loadingMore ? (
-              <ActivityIndicator style={styles.empty} />
+              <LoadingMore />
             ) : (
               <Button title="Carregar mais" variant="secondary" onPress={loadMore} />
             )
@@ -213,7 +214,7 @@ export function PlayerList({
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator style={styles.empty} />
+            <Loading rows={6} />
           ) : (
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               Nenhum jogador disponível com esse filtro.

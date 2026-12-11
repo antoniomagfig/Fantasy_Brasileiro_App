@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { MatchupDto, TeamDto } from '@/api/generated';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Spacing } from '@/constants/theme';
 
 import { RoundPicker } from './components/round-picker';
@@ -70,7 +71,7 @@ export function RoundScores({
       ) : result.error ? (
         <ThemedText themeColor="textSecondary">{result.error.message}</ThemedText>
       ) : (
-        <ActivityIndicator />
+        <Loading variant="card" />
       )}
     </View>
   );

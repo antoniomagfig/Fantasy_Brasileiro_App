@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { MatchupDto } from '@/api/generated';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -57,7 +58,7 @@ export function Matchups({
       {result.error ? (
         <ThemedText themeColor="textSecondary">{result.error.message}</ThemedText>
       ) : null}
-      {!result.data && !result.error ? <ActivityIndicator /> : null}
+      {!result.data && !result.error ? <Loading rows={4} /> : null}
       {sorted.map((m) => (
         <MatchupCard
           key={m.id}

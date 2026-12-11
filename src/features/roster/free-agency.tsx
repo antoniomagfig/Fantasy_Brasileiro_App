@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type {
@@ -12,6 +12,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { POSITIONS, type Position } from '@/features/draft/rules';
 import { formatPoints } from '@/features/league/components/player-badge';
@@ -319,7 +320,7 @@ export function FreeAgency({ leagueId, teamId }: { leagueId: string; teamId: str
             : `${page?.total ?? 0} ${page?.total === 1 ? 'livre' : 'livres'}${page && page.total > items.length ? ` (mostrando ${items.length})` : ''}`}
         </ThemedText>
 
-        {loading && items.length === 0 ? <ActivityIndicator style={styles.pad} /> : null}
+        {loading && items.length === 0 ? <Loading rows={6} /> : null}
         {!loading && items.length === 0 && !listError ? (
           <ThemedText themeColor="textSecondary" style={styles.pad}>
             Nenhum jogador livre com esse filtro.
@@ -411,7 +412,7 @@ export function FreeAgency({ leagueId, teamId }: { leagueId: string; teamId: str
             Dispensado volta na hora para a free agency dos outros times e fica 24 h sem poder
             voltar para o seu. Se era titular, o reserva da posição assume.
           </ThemedText>
-          {roster.loading && roster.players.length === 0 ? <ActivityIndicator /> : null}
+          {roster.loading && roster.players.length === 0 ? <Loading rows={4} /> : null}
           {roster.error && roster.players.length === 0 ? (
             <Notice kind="error" text={`Não deu para carregar o elenco: ${roster.error.message}`} />
           ) : null}
