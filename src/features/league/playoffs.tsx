@@ -73,11 +73,10 @@ export function Playoffs({
   const data = result.data;
   const stageNames = data.stages.map((s) => s.stage);
   const started = data.stages.some((s) => s.matchups.length > 0);
-  const champion = championName(data);
 
   return (
     <View style={styles.gap}>
-      {champion ? <ChampionCard name={champion} mine={data.championTeamId === myTeamId} /> : null}
+      {/* O campeão já aparece no topo da página da liga. */}
       {!started ? (
         <ThemedText type="small" themeColor="textSecondary">
           {data.leagueStatus === 'setup' || data.leagueStatus === 'drafting'

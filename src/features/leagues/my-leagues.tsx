@@ -7,9 +7,10 @@ import type { MyLeagueDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
+import { LeagueCrest } from '@/components/league-crest';
 import { ThemedText } from '@/components/themed-text';
 import { Loading } from '@/components/loading';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const STATUS_LABELS: Record<MyLeagueDto['status'], string> = {
@@ -88,13 +89,7 @@ export function MyLeagues() {
   );
 }
 
-/** Iniciais da liga para o selo: "Liga dos Amigos" vira "LA", "família fc" vira "FF". */
-export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const capitalized = words.filter((w) => /^[\p{Lu}\d]/u.test(w));
-  const picked = (capitalized.length ? capitalized : words).slice(0, 2);
-  return picked.map((w) => w[0]!.toLocaleUpperCase('pt-BR')).join('') || '?';
-}
+export { initials } from '@/components/league-crest';
 
 function LeagueCard({ league: l }: { league: MyLeagueDto }) {
   const theme = useTheme();
@@ -113,11 +108,7 @@ function LeagueCard({ league: l }: { league: MyLeagueDto }) {
         accessibilityLabel={`${live ? 'Entrar no draft da' : 'Abrir'} liga ${l.name}`}
         onPress={live ? openDraft : openLeague}
         style={({ pressed }) => [styles.cardHead, pressed && styles.pressed]}>
-        <View style={[styles.crest, { borderColor: theme.primary }]}>
-          <ThemedText type="label" themeColor="primary" style={styles.crestText}>
-            {initials(l.name)}
-          </ThemedText>
-        </View>
+        <LeagueCrest name={l.name} />
         <View style={styles.flex}>
           <ThemedText type="subtitle" numberOfLines={1}>
             {l.name}
@@ -166,20 +157,8 @@ const styles = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   pressed: { opacity: 0.7 },
-  // Selo da liga: escudo quadrado com contorno dourado.
-  crest: {
-    width: 48,
-    height: 52,
-    borderWidth: 2,
-    borderRadius: Radius.small,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  crestText: { fontSize: 19, lineHeight: 22, marginTop: -4 },
   flex: { flex: 1, gap: 2 },
   status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, marginTop: 2 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  draftLink: { alignSelf: 'flex-start', marginLeft: 48 + Spacing.three - Spacing.two },
+  draftLink: { alignSelf: 'flex-start', marginLeft: 44 + Spacing.three - Spacing.two },
 });

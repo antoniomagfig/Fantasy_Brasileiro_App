@@ -141,9 +141,17 @@ function MatchRow({ match: m, first }: { match: BrasileiraoMatchDto; first: bool
           <ThemedText type="label">{m.homeShortName}</ThemedText>
           <ClubBadge url={m.homeBadgeUrl} shortName={m.homeShortName} size={24} />
         </View>
-        <ThemedText type="subtitle" style={styles.score}>
-          {hasScore ? `${m.homeScore} x ${m.awayScore}` : 'x'}
-        </ThemedText>
+        <View
+          style={[
+            styles.scoreBox,
+            hasScore && { backgroundColor: theme.scoreboard, borderColor: theme.border },
+          ]}>
+          <ThemedText
+            type="subtitle"
+            style={[styles.score, !hasScore && { color: theme.textSecondary }]}>
+            {hasScore ? `${m.homeScore}  ${m.awayScore}` : 'x'}
+          </ThemedText>
+        </View>
         <View style={styles.side}>
           <ClubBadge url={m.awayBadgeUrl} shortName={m.awayShortName} size={24} />
           <ThemedText type="label">{m.awayShortName}</ThemedText>
@@ -311,7 +319,16 @@ const styles = StyleSheet.create({
   matchLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   side: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sideHome: { justifyContent: 'flex-end' },
-  score: { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  scoreBox: {
+    minWidth: 60,
+    height: 34,
+    borderRadius: Radius.small,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  score: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   playerRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
+import { LeagueCrest } from '@/components/league-crest';
 import { TabBar } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { LoadingScreen } from '@/components/loading';
@@ -147,18 +149,27 @@ function Hub({
       contentContainerStyle={[styles.content, { maxWidth }]}
       contentInsetAdjustmentBehavior="automatic">
       <View style={styles.header}>
+        <LeagueCrest name={league.data.name} />
         <View style={styles.fill}>
-          <ThemedText type="title">{league.data.name}</ThemedText>
+          <ThemedText type="title" numberOfLines={2}>
+            {league.data.name}
+          </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {myTeam ? myTeam.name : 'Sem time'} · temporada {league.data.seasonYear}
+            {myTeam ? myTeam.name : 'Sem time'}, temporada {league.data.seasonYear}
           </ThemedText>
         </View>
-        <Button
-          title="Ajustes"
-          variant="secondary"
-          size="small"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ajustes da liga"
+          hitSlop={8}
           onPress={() => router.push({ pathname: '/liga/[id]/ajustes', params: { id: leagueId } })}
-        />
+          style={({ pressed }) => [
+            styles.settings,
+            { borderColor: theme.border },
+            pressed && { opacity: 0.7 },
+          ]}>
+          <Icon name="settings" size={20} color={theme.textSecondary} />
+        </Pressable>
       </View>
       {champion ? <ChampionCard name={champion.name} mine={champion.isMine} /> : null}
       {beforeDraft ? null : (
@@ -180,5 +191,13 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingBottom: Spacing.six,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  settings: {
+    width: 40,
+    height: 40,
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

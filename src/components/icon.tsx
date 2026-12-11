@@ -20,6 +20,7 @@ export const Icons = {
   swap: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' },
   clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
   lock: { ios: 'lock.fill', android: 'lock', web: 'lock' },
+  settings: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
   groups: { ios: 'person.3.fill', android: 'groups', web: 'groups' },
   chevronLeft: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
