@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { PlayerDetailDto, PlayerRoundDto } from '@/api/generated';
+import type { PlayerDetailDto, PlayerRoundDto, PlayerUpcomingDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { ClubBadge } from '@/components/club-badge';
 import { EmptyState } from '@/components/empty-state';
@@ -15,6 +15,9 @@ import { formatKickoff } from '@/features/league/format';
 import { useApi } from '@/features/league/use-api';
 import { useTheme } from '@/hooks/use-theme';
 
+import { positionStats, summaryStats } from './player-stats';
+import { StatStrip } from './stat-strip';
+
 const POSITION_NAMES: Record<string, string> = {
   GOL: 'Goleiro',
   ZAG: 'Zagueiro',
@@ -24,10 +27,12 @@ const POSITION_NAMES: Record<string, string> = {
 };
 
 /** "FLA 2 x 1 PAL" do ponto de vista do jogador: "x PAL (casa)" e placar. */
-export function matchLabel(r: PlayerRoundDto): string {
+export function matchLabel(r: PlayerRoundDto | PlayerUpcomingDto): string {
   const where = r.home ? 'em casa' : 'fora';
   const opponent = r.opponentShortName ?? '?';
-  if (r.homeScore === null || r.awayScore === null) return `x ${opponent} (${where})`;
+  if (!('homeScore' in r) || r.homeScore === null || r.awayScore === null) {
+    return `x ${opponent} (${where})`;
+  }
   const mine = r.home ? r.homeScore : r.awayScore;
   const theirs = r.home ? r.awayScore : r.homeScore;
   return `${mine} x ${theirs} ${opponent} (${where})`;
@@ -61,11 +66,11 @@ export function PlayerDetail({ playerId, leagueId }: { playerId: string; leagueI
 
   const data = result.data;
   const { player } = data;
-  const past = data.rounds.filter((r) => r.matchStatus !== 'scheduled' || r.points !== null);
-  const upcoming = data.rounds
-    .filter((r) => r.matchStatus === 'scheduled' && r.points === null)
-    .reverse()
-    .slice(0, 3);
+  // O back só manda rodadas já disputadas (ou em andamento) em `rounds`; as
+  // próximas vêm em `upcoming`, sem placar.
+  const past = data.rounds;
+  const upcoming = data.upcoming;
+  const otherScouts = data.scoutTotals;
 
   return (
     <ScrollView
@@ -87,16 +92,37 @@ export function PlayerDetail({ playerId, leagueId }: { playerId: string; leagueI
 
       {leagueId ? <OwnerCard data={data} leagueId={leagueId} /> : null}
 
-      <View style={styles.tiles}>
-        <Tile label="Pontos" value={formatPoints(data.totalPoints)} />
-        <Tile label="Média" value={formatPoints(data.average)} />
-        <Tile label="Jogos" value={String(data.roundsPlayed)} />
-      </View>
+      <ThemedView type="backgroundElement" style={styles.stats}>
+        <StatStrip items={summaryStats(data)} highlight />
+        <View style={[styles.rule, { backgroundColor: theme.border }]} />
+        <StatStrip items={positionStats(player.position, data.scoutTotals)} compact />
+      </ThemedView>
       <ThemedText type="small" themeColor="textSecondary">
-        {leagueId ? 'Pontos pela pontuação desta liga' : 'Pontos pela pontuação padrão'}, na
-        temporada atual. Média por jogo em que entrou em campo. Temporada anterior:{' '}
-        {formatPoints(player.prevSeasonPoints)} pts.
+        {leagueId ? 'Pontos pela pontuação desta liga' : 'Pontos pela pontuação padrão'}, só nas
+        rodadas já disputadas da temporada. Média por jogo em que entrou em campo. Temporada
+        anterior: {formatPoints(player.prevSeasonPoints)} pts.
       </ThemedText>
+
+      {otherScouts.length > 0 ? (
+        <View style={styles.section}>
+          <ThemedText type="smallBold">Scouts na temporada</ThemedText>
+          <View style={styles.scouts}>
+            {otherScouts.map((s) => (
+              <View
+                key={s.code}
+                accessibilityLabel={`${s.name}: ${s.qty}`}
+                style={[styles.scout, { borderColor: theme.border }]}>
+                <ThemedText type="small">
+                  <ThemedText type="smallBold">{s.qty}</ThemedText>{' '}
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {s.name}
+                  </ThemedText>
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
 
       {upcoming.length > 0 ? (
         <View style={styles.section}>
@@ -122,7 +148,7 @@ export function PlayerDetail({ playerId, leagueId }: { playerId: string; leagueI
         <ThemedText type="smallBold">Jogo a jogo</ThemedText>
         {past.length === 0 ? (
           <ThemedText themeColor="textSecondary">
-            Nenhum jogo nesta temporada ainda. Os pontos aparecem quando a rodada começa.
+            Nenhuma rodada disputada ainda. Os pontos aparecem quando a rodada começa.
           </ThemedText>
         ) : (
           past.map((r) => <RoundCard key={r.matchId} round={r} />)
@@ -159,19 +185,6 @@ function OwnerCard({ data, leagueId }: { data: PlayerDetailDto; leagueId: string
           }
         />
       ) : null}
-    </ThemedView>
-  );
-}
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <ThemedView type="backgroundElement" style={styles.tile}>
-      <ThemedText type="title" themeColor="primary">
-        {value}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
     </ThemedView>
   );
 }
@@ -259,13 +272,8 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Radius.medium,
   },
-  tiles: { flexDirection: 'row', gap: Spacing.two },
-  tile: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: Spacing.three,
-    borderRadius: Radius.medium,
-  },
+  stats: { paddingVertical: Spacing.three, borderRadius: Radius.medium, gap: Spacing.two },
+  rule: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.three },
   section: { gap: Spacing.two },
   upcoming: {
     flexDirection: 'row',

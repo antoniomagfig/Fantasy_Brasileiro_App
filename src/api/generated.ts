@@ -1606,6 +1606,13 @@ export interface PlayerOwnerDto {
   isMine: boolean;
 }
 
+export interface PlayerScoutTotalDto {
+  code: string;
+  shortCode: string;
+  name: string;
+  qty: number;
+}
+
 export interface PlayerScoutDto {
   code: string;
   shortCode: string;
@@ -1651,6 +1658,19 @@ export interface PlayerRoundDto {
   scouts: PlayerScoutDto[];
 }
 
+export interface PlayerUpcomingDto {
+  round: number;
+  matchId: string;
+  /** O clube do jogador é o mandante */
+  home: boolean;
+  /** @nullable */
+  opponentShortName: string | null;
+  /** @nullable */
+  opponentBadgeUrl: string | null;
+  /** @nullable */
+  kickoffAt: string | null;
+}
+
 export interface PlayerDetailDto {
   player: PlayerDto;
   /**
@@ -1668,8 +1688,12 @@ export interface PlayerDetailDto {
   roundsPlayed: number;
   /** @nullable */
   average: number | null;
-  /** Jogos do clube na temporada (e os que o jogador fez por outro clube), da rodada mais recente para a mais antiga */
+  /** Soma de cada scout nas rodadas já disputadas (sem jogo adiado), na ordem da tabela de scouts. Scout zerado não aparece. */
+  scoutTotals: PlayerScoutTotalDto[];
+  /** Jogos do clube nas rodadas já disputadas ou em andamento (e os que o jogador fez por outro clube), da rodada mais recente para a mais antiga. Rodadas que ainda não começaram (status scheduled, inclusive as futuras no modo replay) ficam de fora. */
   rounds: PlayerRoundDto[];
+  /** Até 3 próximos jogos do clube (rodadas que ainda não começaram), sem placar nem scouts */
+  upcoming: PlayerUpcomingDto[];
 }
 
 export type ScoutTypeDtoPositionsItem =
