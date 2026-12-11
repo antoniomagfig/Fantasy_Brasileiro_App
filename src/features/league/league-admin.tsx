@@ -3,18 +3,14 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
-import type { FreeAgencyWindowDto, LeagueDto, MarketModeDtoMode, TeamDto } from '@/api/generated';
+import type { LeagueDto, TeamDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
-import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { windowClosedText } from '@/features/roster/errors';
 import { useTheme } from '@/hooks/use-theme';
-
-import { formatKickoff } from './format';
 
 import { inviteLink, RulesCard } from './league-setup';
 import { ScoringCard } from './scoring-card';
@@ -22,9 +18,8 @@ import { copyText, shareText } from './share';
 import { useApi } from './use-api';
 
 /**
- * Ajustes da liga: nome do seu time, sair da liga, mercado e repasse de
- * times (só o comissário), regras, pontuação e exclusão da liga (só o
- * comissário).
+ * Ajustes da liga: nome do seu time, sair da liga, repasse de times (só o
+ * comissário), regras, pontuação e exclusão da liga (só o comissário).
  */
 export function LeagueAdmin({ leagueId }: { leagueId: string }) {
   const theme = useTheme();
@@ -66,90 +61,12 @@ export function LeagueAdmin({ leagueId }: { leagueId: string }) {
         <LeagueNameCard league={data} onChanged={refresh} />
       ) : null}
       {data.isCommissioner && afterDraft && data.status !== 'finished' ? (
-        <MarketCard league={data} onChanged={refresh} />
-      ) : null}
-      {data.isCommissioner && afterDraft && data.status !== 'finished' ? (
         <HandoverCard league={data} />
       ) : null}
       <RulesCard league={data} onChanged={refresh} />
       <ScoringCard league={data} />
       {data.isCommissioner ? <DeleteLeagueCard league={data} /> : null}
     </ScrollView>
-  );
-}
-
-const MARKET_OPTIONS = [
-  { value: 'auto', label: 'Automático' },
-  { value: 'open', label: 'Aberto' },
-  { value: 'closed', label: 'Fechado' },
-] as const;
-
-const MARKET_HELP: Record<MarketModeDtoMode, string> = {
-  auto: 'Segue o calendário: abre às 10h do dia seguinte ao fechamento da rodada e fecha na trava da próxima.',
-  open: 'Abre sem esperar as 10h depois do fechamento da rodada. Continua fechando sozinho enquanto a rodada está em andamento.',
-  closed:
-    'Contratações, dispensas e aceites de troca ficam parados até você mudar. Propostas de troca ainda podem ser feitas.',
-};
-
-function marketStatus(w: FreeAgencyWindowDto): string {
-  if (w.open) {
-    return w.closesAt
-      ? `Aberto agora. Fecha ${formatKickoff(w.closesAt)}, na trava da rodada.`
-      : 'Aberto agora.';
-  }
-  if (w.reason === 'COMMISSIONER_CLOSED') return 'Fechado agora, até você mudar.';
-  return `Fechado agora. ${windowClosedText(w.reason, w.opensAt, w.closesAt)}`;
-}
-
-/**
- * Mercado (free agency e aceite de trocas). O padrão é o automático; o
- * comissário pode fechar ou abrir antes do horário. A escalação trava
- * sozinha antes do primeiro jogo da rodada, em qualquer modo.
- */
-function MarketCard({ league, onChanged }: { league: LeagueDto; onChanged(): void }) {
-  const theme = useTheme();
-  const market = useApi(() => api.freeAgencyMarketState(league.id), `market:${league.id}`);
-  const [saving, setSaving] = useState<MarketModeDtoMode | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const mode = saving ?? market.data?.mode ?? league.marketMode;
-
-  async function change(next: MarketModeDtoMode) {
-    if (next === mode || saving) return;
-    setSaving(next);
-    setError(null);
-    try {
-      await api.freeAgencySetMarket(league.id, { mode: next });
-      await market.refresh();
-      onChanged();
-    } catch (err) {
-      setError(toApiError(err).message);
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="subtitle">Mercado</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        Controla contratações, dispensas e aceites de troca. A escalação trava sozinha antes do
-        primeiro jogo da rodada.
-      </ThemedText>
-      <SegmentedControl options={MARKET_OPTIONS} value={mode} onChange={(v) => void change(v)} />
-      <ThemedText type="small" themeColor="textSecondary">
-        {MARKET_HELP[mode]}
-      </ThemedText>
-      {saving ? (
-        <ActivityIndicator style={styles.start} />
-      ) : market.data ? (
-        <ThemedText
-          type="small"
-          style={{ color: market.data.open ? theme.primary : theme.text, fontWeight: '600' }}>
-          {marketStatus(market.data)}
-        </ThemedText>
-      ) : null}
-      {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
-    </ThemedView>
   );
 }
 
@@ -543,7 +460,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.six,
   },
   card: { padding: Spacing.three, borderRadius: Radius.large, gap: Spacing.two },
-  start: { alignSelf: 'flex-start' },
   dangerCard: { borderWidth: 1, marginTop: Spacing.three },
   flex: { flex: 1, minWidth: 120 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'center' },

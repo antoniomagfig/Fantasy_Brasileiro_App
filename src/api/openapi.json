@@ -2790,20 +2790,11 @@
         ]
       }
     },
-    "/v1/leagues/{id}/market": {
+    "/v1/market": {
       "get": {
-        "description": "Se a free agency e o aceite de trocas estão liberados agora, por quê, e o modo escolhido pelo comissário. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O comissário pode fechar o mercado ou abrir sem esperar o horário fixo (PUT leagues/{id}/market). Contratações por rodada são ilimitadas.",
+        "description": "Se a free agency e o aceite de trocas estão liberados agora (vale para todas as ligas), por quê, e o modo global escolhido pelo admin. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas.",
         "operationId": "FreeAgencyController_marketState",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
@@ -2834,6 +2825,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "SEASON_NOT_SYNCED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2841,24 +2842,17 @@
             "bearer": []
           }
         ],
-        "summary": "Estado do mercado da liga",
+        "summary": "Estado do mercado",
         "tags": [
           "free-agency"
         ]
-      },
+      }
+    },
+    "/v1/admin/market": {
       "put": {
-        "description": "auto (padrão) segue o calendário. open abre sem esperar o horário fixo depois do fechamento da rodada. closed fecha contratações, dispensas e aceites de troca até o comissário mudar (propor troca continua liberado). Em qualquer modo, o mercado fecha enquanto a rodada está em andamento, e a escalação sempre trava antes do primeiro jogo. Vale em qualquer fase até a liga acabar. Realtime: market_changed no canal league:{league_id}. Quando o mercado efetivamente abre ou fecha, os outros donos recebem notificação.",
+        "description": "Só para os admins da plataforma (ADMIN_USER_IDS). auto (padrão) segue o calendário. open abre sem esperar o horário fixo depois do fechamento da rodada. closed fecha contratações, dispensas e aceites de troca em todas as ligas até o admin mudar (propor troca continua liberado). Em qualquer modo, o mercado fecha enquanto a rodada está em andamento, e a escalação sempre trava antes do primeiro jogo. Realtime: market_changed no canal league:{league_id} de cada liga em andamento. Quando o mercado efetivamente abre ou fecha, os donos de time recebem notificação.",
         "operationId": "FreeAgencyController_setMarket",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -2901,7 +2895,7 @@
             }
           },
           "403": {
-            "description": "Não é o comissário",
+            "description": "Não é admin",
             "content": {
               "application/json": {
                 "schema": {
@@ -2921,7 +2915,7 @@
             }
           },
           "409": {
-            "description": "LEAGUE_FINISHED",
+            "description": "SEASON_NOT_SYNCED",
             "content": {
               "application/json": {
                 "schema": {
@@ -2936,7 +2930,7 @@
             "bearer": []
           }
         ],
-        "summary": "Comissário abre ou fecha o mercado",
+        "summary": "Admin abre ou fecha o mercado de todas as ligas",
         "tags": [
           "free-agency"
         ]
@@ -2944,7 +2938,7 @@
     },
     "/v1/leagues/{id}/free-agents": {
       "get": {
-        "description": "Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O comissário pode fechar o mercado ou abrir sem esperar o horário fixo (PUT leagues/{id}/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
+        "description": "Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
         "operationId": "FreeAgencyController_freeAgents",
         "parameters": [
           {
@@ -3062,7 +3056,7 @@
     },
     "/v1/teams/{id}/free-agency": {
       "post": {
-        "description": "Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O comissário pode fechar o mercado ou abrir sem esperar o horário fixo (PUT leagues/{id}/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
+        "description": "Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
         "operationId": "FreeAgencyController_sign",
         "parameters": [
           {
@@ -3159,7 +3153,7 @@
     },
     "/v1/teams/{id}/drops": {
       "post": {
-        "description": "O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O comissário pode fechar o mercado ou abrir sem esperar o horário fixo (PUT leagues/{id}/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
+        "description": "O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
         "operationId": "FreeAgencyController_drop",
         "parameters": [
           {
@@ -5014,6 +5008,10 @@
           "profile": {
             "$ref": "#/components/schemas/ProfileDto"
           },
+          "isAdmin": {
+            "type": "boolean",
+            "description": "Admin da plataforma (ADMIN_USER_IDS): abre e fecha o mercado de todas as ligas"
+          },
           "leagues": {
             "type": "array",
             "items": {
@@ -5023,6 +5021,7 @@
         },
         "required": [
           "profile",
+          "isAdmin",
           "leagues"
         ]
       },
@@ -5302,15 +5301,6 @@
           "settings": {
             "$ref": "#/components/schemas/LeagueSettingsDto"
           },
-          "marketMode": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "open",
-              "closed"
-            ],
-            "description": "Mercado escolhido pelo comissário (PUT /v1/leagues/{id}/market): auto segue o calendário"
-          },
           "teams": {
             "type": "array",
             "items": {
@@ -5336,7 +5326,6 @@
           "isCommissioner",
           "inviteCode",
           "settings",
-          "marketMode",
           "teams",
           "championTeamId",
           "createdAt"
@@ -6830,7 +6819,7 @@
           "reason": {
             "type": "string",
             "enum": [
-              "COMMISSIONER_CLOSED",
+              "ADMIN_CLOSED",
               "ROUND_IN_PROGRESS",
               "NOT_OPEN_YET",
               "NO_OPEN_ROUND"
@@ -6845,7 +6834,7 @@
               "open",
               "closed"
             ],
-            "description": "Modo escolhido pelo comissário: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar"
+            "description": "Modo global escolhido pelo admin: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar"
           },
           "opensAt": {
             "type": "string",

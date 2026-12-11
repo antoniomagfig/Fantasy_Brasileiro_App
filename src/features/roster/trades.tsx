@@ -30,7 +30,7 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
   const league = useApi(() => api.leaguesGet(leagueId), `league:${leagueId}`, tick);
   const trades = useApi(() => api.tradesList(leagueId), `trades:${leagueId}`, tick);
   // Só para saber a janela: quando a proposta vence e se há rodada em andamento.
-  const faWindow = useApi(() => api.freeAgencyMarketState(leagueId), `fa-window:${leagueId}`, tick);
+  const faWindow = useApi(() => api.freeAgencyMarketState(), `fa-window:${leagueId}`, tick);
 
   const [view, setView] = useState<Section>('received');
   const [busy, setBusy] = useState<{ id: string; action: 'accept' | 'reject' | 'cancel' } | null>(
@@ -63,8 +63,8 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
   const acceptBlocked =
     faWindow.data?.reason === 'ROUND_IN_PROGRESS'
       ? 'A rodada está em andamento: dá para aceitar depois que ela fechar.'
-      : faWindow.data?.reason === 'COMMISSIONER_CLOSED'
-        ? 'O comissário fechou o mercado: dá para aceitar quando ele abrir.'
+      : faWindow.data?.reason === 'ADMIN_CLOSED'
+        ? 'O mercado está fechado: dá para aceitar quando ele reabrir.'
         : !tradesOpen && status
           ? 'Trocas só valem na fase de liga.'
           : null;

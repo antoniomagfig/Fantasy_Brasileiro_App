@@ -20,7 +20,7 @@ import { supabase } from '@/lib/supabase';
  * movimentos de elenco (player_added, player_dropped, trade_accepted) e o
  * mata-mata (playoffs_updated, league_finished) também chegam no league:{liga},
  * assim como league_deleted (o comissário excluiu a liga: o GET dá 404) e
- * market_changed (o comissário abriu ou fechou o mercado).
+ * market_changed (o admin abriu ou fechou o mercado de todas as ligas).
  */
 export type LeagueEvent =
   | 'round_locked'
