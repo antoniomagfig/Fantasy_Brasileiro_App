@@ -1196,7 +1196,7 @@
     },
     "/v1/leagues/{id}/draft": {
       "get": {
-        "description": "Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
+        "description": "Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. Depois de cada escolha, currentPick.clockStartsAt fica uns 3 s à frente (anúncio de quem foi escolhido) e deadline já inclui esse tempo. Com roundBreak, a última escolha de cada rodada vem seguida de draft_paused {reason: round_break, finishedRound, nextRound}. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
         "operationId": "DraftController_state",
         "parameters": [
           {
@@ -1666,7 +1666,7 @@
     },
     "/v1/leagues/{id}/draft/resume": {
       "post": {
-        "description": "A vez volta com o tempo que sobrava, no mínimo 5 s.",
+        "description": "A vez volta com o tempo que sobrava, no mínimo 5 s. Na pausa entre rodadas, começa a próxima rodada com o tempo inteiro.",
         "operationId": "DraftController_resume",
         "parameters": [
           {
@@ -1905,7 +1905,7 @@
     },
     "/v1/teams/{id}/draft-ready": {
       "put": {
-        "description": "Só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa na hora marcada ou quando o comissário manda, com ou sem todos prontos. Só antes do início. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.",
+        "description": "Antes do início, só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa quando o comissário manda, com ou sem todos prontos. Na pausa entre rodadas (pauseReason round_break) também vale: quando todos os times com dono fora do modo automático estão prontos, a próxima rodada começa sozinha (draft_resumed com by all_ready); o pronto zera a cada pausa. Fora disso, 409 DRAFT_ALREADY_STARTED. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.",
         "operationId": "DraftTeamsController_setReady",
         "parameters": [
           {
@@ -5147,6 +5147,11 @@
             "maximum": 18,
             "default": 18,
             "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
+          },
+          "draftRoundBreak": {
+            "type": "boolean",
+            "default": true,
+            "description": "Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft."
           }
         },
         "required": [
@@ -5196,6 +5201,10 @@
             "type": "number",
             "example": 7,
             "description": "Reservas: rosterSize - 11"
+          },
+          "draftRoundBreak": {
+            "type": "boolean",
+            "description": "Pausa no fim de cada rodada do draft"
           }
         },
         "required": [
@@ -5206,7 +5215,8 @@
           "playoffFormat",
           "pickSeconds",
           "rosterSize",
-          "benchSize"
+          "benchSize",
+          "draftRoundBreak"
         ]
       },
       "TeamDto": {
@@ -5408,6 +5418,11 @@
             "minimum": 15,
             "maximum": 18,
             "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
+          },
+          "draftRoundBreak": {
+            "type": "boolean",
+            "default": true,
+            "description": "Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft."
           }
         }
       },
@@ -5595,13 +5610,20 @@
             "format": "date-time",
             "nullable": true,
             "description": "Hora do servidor em que a vez expira; nulo com o draft pausado. Corrija pelo serverNow."
+          },
+          "clockStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Quando o cronômetro da vez começa. Até lá a sala anuncia a escolha anterior (cerca de 3 s); o time na vez já pode escolher. Nulo com o draft pausado."
           }
         },
         "required": [
           "pickNo",
           "round",
           "teamId",
-          "deadline"
+          "deadline",
+          "clockStartsAt"
         ]
       },
       "DraftOrderItemDto": {
@@ -5825,6 +5847,20 @@
             "nullable": true,
             "description": "Tempo que sobrava na vez quando o draft foi pausado"
           },
+          "pauseReason": {
+            "type": "string",
+            "enum": [
+              "commissioner",
+              "no_players",
+              "round_break"
+            ],
+            "nullable": true,
+            "description": "Motivo da pausa: commissioner (pausou), no_players (sem jogador para a escolha automática) ou round_break (fim de rodada: a próxima começa quando o comissário retoma ou quando todos os times com dono marcam pronto em PUT teams/:id/draft-ready). Nulo fora da pausa."
+          },
+          "roundBreak": {
+            "type": "boolean",
+            "description": "A liga pausa o draft no fim de cada rodada (configuração draftRoundBreak)"
+          },
           "serverNow": {
             "type": "string",
             "format": "date-time",
@@ -5869,6 +5905,8 @@
           "totalPicks",
           "currentPick",
           "pausedRemainingMs",
+          "pauseReason",
+          "roundBreak",
           "serverNow",
           "orderDrawnAt",
           "order",

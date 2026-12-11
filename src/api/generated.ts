@@ -327,6 +327,8 @@ export interface CreateLeagueDto {
    * @maximum 18
    */
   rosterSize?: number;
+  /** Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft. */
+  draftRoundBreak?: boolean;
 }
 
 export type LeagueSettingsDtoPlayoffFormat =
@@ -354,6 +356,8 @@ export interface LeagueSettingsDto {
   rosterSize: number;
   /** Reservas: rosterSize - 11 */
   benchSize: number;
+  /** Pausa no fim de cada rodada do draft */
+  draftRoundBreak: boolean;
 }
 
 export interface TeamDto {
@@ -463,6 +467,8 @@ export interface UpdateLeagueDto {
    * @maximum 18
    */
   rosterSize?: number;
+  /** Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft. */
+  draftRoundBreak?: boolean;
 }
 
 export interface DeleteLeagueDto {
@@ -559,6 +565,11 @@ export interface CurrentPickDto {
    * @nullable
    */
   deadline: string | null;
+  /**
+   * Quando o cronômetro da vez começa. Até lá a sala anuncia a escolha anterior (cerca de 3 s); o time na vez já pode escolher. Nulo com o draft pausado.
+   * @nullable
+   */
+  clockStartsAt: string | null;
 }
 
 export interface DraftOrderItemDto {
@@ -640,6 +651,19 @@ export const DraftStateDtoStatus = {
   done: 'done',
 } as const;
 
+/**
+ * Motivo da pausa: commissioner (pausou), no_players (sem jogador para a escolha automática) ou round_break (fim de rodada: a próxima começa quando o comissário retoma ou quando todos os times com dono marcam pronto em PUT teams/:id/draft-ready). Nulo fora da pausa.
+ * @nullable
+ */
+export type DraftStateDtoPauseReason =
+  (typeof DraftStateDtoPauseReason)[keyof typeof DraftStateDtoPauseReason] | null;
+
+export const DraftStateDtoPauseReason = {
+  commissioner: 'commissioner',
+  no_players: 'no_players',
+  round_break: 'round_break',
+} as const;
+
 export interface DraftStateDto {
   leagueId: string;
   /** not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done */
@@ -671,6 +695,13 @@ export interface DraftStateDto {
    * @nullable
    */
   pausedRemainingMs: number | null;
+  /**
+   * Motivo da pausa: commissioner (pausou), no_players (sem jogador para a escolha automática) ou round_break (fim de rodada: a próxima começa quando o comissário retoma ou quando todos os times com dono marcam pronto em PUT teams/:id/draft-ready). Nulo fora da pausa.
+   * @nullable
+   */
+  pauseReason: DraftStateDtoPauseReason;
+  /** A liga pausa o draft no fim de cada rodada (configuração draftRoundBreak) */
+  roundBreak: boolean;
   /** Relógio do servidor, para o app corrigir o cronômetro */
   serverNow: string;
   /**
@@ -2303,7 +2334,7 @@ export const teamsRename = (
 };
 
 /**
- * Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
+ * Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. Depois de cada escolha, currentPick.clockStartsAt fica uns 3 s à frente (anúncio de quem foi escolhido) e deadline já inclui esse tempo. Com roundBreak, a última escolha de cada rodada vem seguida de draft_paused {reason: round_break, finishedRound, nextRound}. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
  * @summary Estado do draft
  */
 export const draftState = (
@@ -2387,7 +2418,7 @@ export const draftPause = (
 };
 
 /**
- * A vez volta com o tempo que sobrava, no mínimo 5 s.
+ * A vez volta com o tempo que sobrava, no mínimo 5 s. Na pausa entre rodadas, começa a próxima rodada com o tempo inteiro.
  * @summary Comissário retoma o draft
  */
 export const draftResume = (
@@ -2429,7 +2460,7 @@ export const draftReplaceQueue = (
 };
 
 /**
- * Só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa na hora marcada ou quando o comissário manda, com ou sem todos prontos. Só antes do início. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.
+ * Antes do início, só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa quando o comissário manda, com ou sem todos prontos. Na pausa entre rodadas (pauseReason round_break) também vale: quando todos os times com dono fora do modo automático estão prontos, a próxima rodada começa sozinha (draft_resumed com by all_ready); o pronto zera a cada pausa. Fora disso, 409 DRAFT_ALREADY_STARTED. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.
  * @summary "Estou pronto" na sala de espera do draft (só o dono)
  */
 export const draftSetReady = (

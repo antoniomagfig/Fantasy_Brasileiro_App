@@ -537,6 +537,7 @@ function toInput(league: LeagueDto): LeagueSettingsInput {
     playoffFormat: s.playoffFormat,
     startRound: s.startRound,
     rosterSize: s.rosterSize,
+    draftRoundBreak: s.draftRoundBreak,
   };
 }
 
@@ -609,6 +610,7 @@ export function RulesCard({ league, onChanged }: { league: LeagueDto; onChanged(
   const rows: [string, string][] = [
     ['Times', String(s.size)],
     ['Tempo por escolha', `${s.pickSeconds} s`],
+    ['Pausa entre rodadas do draft', s.draftRoundBreak ? 'Sim' : 'Não'],
     ['Mata-mata', s.playoffFormat === 'quarters' ? 'Quartas (top 8)' : 'Semifinal (top 4)'],
     ['Rodadas', `da ${s.startRound}ª à ${s.endRound}ª`],
     ['Elenco', `${s.rosterSize} (${s.rosterSize - STARTERS} no banco)`],
