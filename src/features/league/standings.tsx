@@ -4,9 +4,8 @@ import { api } from '@/api/client';
 import type { StandingDto } from '@/api/generated';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { formatPoints } from './components/player-badge';
@@ -52,20 +51,20 @@ export function Standings({
 
   return (
     <View style={styles.gap}>
-      <ThemedView type="backgroundElement" style={styles.table}>
+      <View style={[styles.table, { borderTopColor: theme.border }]}>
         <Row header />
         {rows.map((r, i) => (
           <View key={r.teamId}>
-            <Row standing={r} mine={r.teamId === myTeamId} />
+            <Row standing={r} mine={r.teamId === myTeamId} qualified={i < cutoff} />
             {cutoff > 0 && i === cutoff - 1 ? (
-              <View style={[styles.cutoff, { backgroundColor: theme.accent }]} />
+              <View style={[styles.cutoff, { borderColor: theme.primary }]} />
             ) : null}
           </View>
         ))}
-      </ThemedView>
+      </View>
       <ThemedText type="small" themeColor="textSecondary">
         Vitória vale 3; empate e derrota, 0. Desempate: pontos fantasy, confronto direto e sorteio
-        da liga. {cutoff > 0 ? 'Acima da linha amarela: vaga no mata-mata.' : ''}
+        da liga. {cutoff > 0 ? 'Acima da linha dourada: vaga no mata-mata.' : ''}
       </ThemedText>
     </View>
   );
@@ -75,18 +74,23 @@ function Row({
   standing,
   mine,
   header,
+  qualified,
 }: {
   standing?: StandingDto;
   mine?: boolean;
   header?: boolean;
+  /** Dentro da zona do mata-mata. */
+  qualified?: boolean;
 }) {
   const theme = useTheme();
-  const type = header ? 'smallBold' : 'small';
-  const muted = header ? 'textSecondary' : undefined;
+  const leader = standing?.position === 1;
+  // Filete à esquerda: ouro cheio para o líder, ouro apagado para quem está
+  // na zona do mata-mata.
+  const bar = leader ? theme.primary : qualified ? theme.border : 'transparent';
   const cell = (text: string | number, style: object, bold = false) => (
     <ThemedText
-      type={bold ? 'smallBold' : type}
-      themeColor={muted}
+      type={header ? 'label' : bold ? 'smallBold' : 'small'}
+      themeColor={header ? 'textSecondary' : undefined}
       numberOfLines={2}
       style={[styles.cell, style]}>
       {text}
@@ -97,16 +101,26 @@ function Row({
     <View
       style={[
         styles.row,
-        header && { borderBottomColor: theme.border, borderBottomWidth: 1 },
-        mine && { backgroundColor: theme.backgroundSelected },
+        { borderBottomColor: theme.border, borderLeftColor: header ? 'transparent' : bar },
+        mine && { backgroundColor: theme.backgroundElement },
       ]}>
-      {cell(header ? '#' : (standing?.position ?? ''), styles.pos, !header)}
+      <ThemedText
+        type="label"
+        themeColor={header ? 'textSecondary' : undefined}
+        style={[styles.cell, styles.pos, leader && { color: theme.primary }]}>
+        {header ? '#' : (standing?.position ?? '')}
+      </ThemedText>
       {cell(header ? 'Time' : (standing?.teamName ?? ''), styles.team, Boolean(mine))}
       {cell(header ? 'J' : (standing?.played ?? 0), styles.num)}
       {cell(header ? 'V' : (standing?.wins ?? 0), styles.num)}
       {cell(header ? 'E' : (standing?.draws ?? 0), styles.num)}
       {cell(header ? 'D' : (standing?.losses ?? 0), styles.num)}
-      {cell(header ? 'Pts' : (standing?.tablePoints ?? 0), styles.num, !header)}
+      <ThemedText
+        type="label"
+        themeColor={header ? 'textSecondary' : undefined}
+        style={[styles.cell, styles.pts, leader && { color: theme.primary }]}>
+        {header ? 'Pts' : (standing?.tablePoints ?? 0)}
+      </ThemedText>
       {cell(header ? 'Fantasy' : formatPoints(standing?.fantasyPoints ?? 0), styles.fantasy)}
     </View>
   );
@@ -114,18 +128,23 @@ function Row({
 
 const styles = StyleSheet.create({
   gap: { gap: Spacing.three },
-  table: { borderRadius: Radius.medium, overflow: 'hidden' },
+  table: { borderTopWidth: StyleSheet.hairlineWidth },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 44,
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.two,
+    paddingRight: Spacing.two,
+    paddingLeft: Spacing.one,
     gap: Spacing.one,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 3,
   },
   cell: { fontVariant: ['tabular-nums'] },
-  pos: { width: 20, textAlign: 'center' },
+  pos: { width: 24, textAlign: 'center', fontSize: 17 },
   team: { flex: 1 },
   num: { width: 22, textAlign: 'center' },
+  pts: { width: 28, textAlign: 'center', fontSize: 18 },
   fantasy: { width: 56, textAlign: 'right' },
-  cutoff: { height: 2 },
+  cutoff: { borderTopWidth: 1, borderStyle: 'dashed' },
 });

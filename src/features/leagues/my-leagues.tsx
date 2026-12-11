@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { MyLeagueDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -68,6 +68,7 @@ export function MyLeagues() {
     return (
       <View style={styles.list}>
         <EmptyState
+          icon="trophy"
           title="Suas ligas"
           description="Você ainda não está em nenhuma liga. Crie uma e chame os amigos, ou entre com o código que o comissário te mandou."
         />
@@ -78,7 +79,7 @@ export function MyLeagues() {
 
   return (
     <View style={styles.list}>
-      <ThemedText type="subtitle">Suas ligas</ThemedText>
+      <ThemedText type="title">Suas ligas</ThemedText>
       {leagues.map((l) => (
         <LeagueCard key={l.id} league={l} />
       ))}
@@ -99,74 +100,86 @@ function LeagueCard({ league: l }: { league: MyLeagueDto }) {
   const theme = useTheme();
   const live = l.status === 'drafting';
   const done = l.status === 'finished';
-  const pillColor = live ? theme.danger : done ? theme.textSecondary : theme.primary;
+  const statusColor = live ? theme.danger : done ? theme.textSecondary : theme.primary;
   const openLeague = () => router.push({ pathname: '/liga/[id]', params: { id: l.id } });
   const openDraft = () => router.push({ pathname: '/liga/[id]/draft', params: { id: l.id } });
 
+  // A linha inteira abre a liga (ou o draft, se estiver rolando). O atalho do
+  // draft fica fora dela: botão dentro de botão quebra na web.
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <View style={styles.cardHead}>
-        <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText type="smallBold" themeColor="primary">
+    <View style={[styles.card, { borderBottomColor: theme.border }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${live ? 'Entrar no draft da' : 'Abrir'} liga ${l.name}`}
+        onPress={live ? openDraft : openLeague}
+        style={({ pressed }) => [styles.cardHead, pressed && styles.pressed]}>
+        <View style={[styles.crest, { borderColor: theme.primary }]}>
+          <ThemedText type="label" themeColor="primary" style={styles.crestText}>
             {initials(l.name)}
           </ThemedText>
         </View>
         <View style={styles.flex}>
-          <ThemedText type="smallBold" numberOfLines={1}>
+          <ThemedText type="subtitle" numberOfLines={1}>
             {l.name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
             {l.teamName ?? 'Sem time'}
-            {l.isCommissioner ? ' · comissário' : ''}
+            {l.isCommissioner ? ', você é o comissário' : ''}
           </ThemedText>
+          <View style={styles.status}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <ThemedText type="smallBold" style={{ color: statusColor }}>
+              {STATUS_LABELS[l.status]}
+            </ThemedText>
+          </View>
         </View>
-        <View style={[styles.pill, { borderColor: pillColor }]}>
-          {live ? <View style={[styles.liveDot, { backgroundColor: pillColor }]} /> : null}
-          <ThemedText style={[styles.pillText, { color: pillColor }]}>
-            {STATUS_LABELS[l.status]}
-          </ThemedText>
-        </View>
-      </View>
-      <View style={styles.actions}>
-        {l.status === 'drafting' ? (
-          <Button title="Entrar no draft" size="small" style={styles.grow} onPress={openDraft} />
-        ) : (
-          <>
-            <Button title="Abrir liga" size="small" style={styles.grow} onPress={openLeague} />
-            {l.status !== 'setup' ? (
-              <Button title="Draft" variant="secondary" size="small" onPress={openDraft} />
-            ) : null}
-          </>
-        )}
-      </View>
-    </ThemedView>
+        <Icon name="chevronRight" size={22} color={theme.textSecondary} />
+      </Pressable>
+      {live ? (
+        <Button title="Entrar no draft" onPress={openDraft} />
+      ) : l.status !== 'setup' ? (
+        <Button
+          title="Ver o draft"
+          variant="ghost"
+          size="small"
+          style={styles.draftLink}
+          onPress={openDraft}
+        />
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: { gap: Spacing.two },
-  newActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
+  newActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+    marginTop: Spacing.three,
+  },
   grow: { flexGrow: 1 },
-  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.medium },
+  card: {
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  pressed: { opacity: 0.7 },
+  // Selo da liga: escudo quadrado com contorno dourado.
+  crest: {
+    width: 48,
+    height: 52,
+    borderWidth: 2,
+    borderRadius: Radius.small,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flex: { flex: 1 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-  },
-  pillText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  liveDot: { width: 6, height: 6, borderRadius: 3 },
-  actions: { flexDirection: 'row', gap: Spacing.two },
+  crestText: { fontSize: 19, lineHeight: 22, marginTop: -4 },
+  flex: { flex: 1, gap: 2 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, marginTop: 2 },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  draftLink: { alignSelf: 'flex-start', marginLeft: 48 + Spacing.three - Spacing.two },
 });

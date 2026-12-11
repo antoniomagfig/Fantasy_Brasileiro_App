@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { MatchupDto, MatchupSideDto, PlayoffsDto } from '@/api/generated';
 import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
@@ -87,7 +88,7 @@ export function Playoffs({
       {data.stages.map((stage, index) => (
         <View key={stage.stage} style={styles.stage}>
           <View style={styles.stageHeader}>
-            <ThemedText type="smallBold">{STAGE_TEXT[stage.stage]}</ThemedText>
+            <ThemedText type="subtitle">{STAGE_TEXT[stage.stage]}</ThemedText>
             {stage.round ? (
               <ThemedText type="small" themeColor="textSecondary">
                 rodada {stage.round}
@@ -141,13 +142,17 @@ export function championName(data: PlayoffsDto): string | null {
 export function ChampionCard({ name, mine }: { name: string; mine?: boolean }) {
   const theme = useTheme();
   return (
-    <View style={[styles.champion, { backgroundColor: theme.accent }]}>
-      <ThemedText style={styles.trophy}>🏆</ThemedText>
+    <View
+      style={[
+        styles.champion,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.primary },
+      ]}>
+      <Icon name="trophy" size={40} color={theme.primary} />
       <View style={styles.flex}>
-        <ThemedText type="small" style={styles.onAccent}>
-          {mine ? 'Você é o campeão!' : 'Campeão da liga'}
+        <ThemedText type="small" themeColor="textSecondary">
+          {mine ? 'Você é o campeão' : 'Campeão da liga'}
         </ThemedText>
-        <ThemedText type="subtitle" style={styles.onAccent} numberOfLines={2}>
+        <ThemedText type="title" themeColor="primary" numberOfLines={2}>
           {name}
         </ThemedText>
       </View>
@@ -175,8 +180,9 @@ function BracketMatch({
       style={({ pressed }) => [
         styles.match,
         {
-          backgroundColor: mine ? theme.backgroundSelected : theme.backgroundElement,
-          borderColor: mine ? theme.primary : 'transparent',
+          backgroundColor: theme.backgroundElement,
+          borderColor: theme.border,
+          borderLeftColor: mine ? theme.primary : theme.border,
         },
         pressed && styles.pressed,
       ]}>
@@ -204,16 +210,14 @@ function Side({
   const loser = decided && !winner;
   return (
     <View style={[styles.side, loser && styles.loser]}>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.seed}>
+      <ThemedText type="label" themeColor="textSecondary" style={styles.seed}>
         {side.seed ?? ''}
       </ThemedText>
       <ThemedText type={winner ? 'smallBold' : 'small'} numberOfLines={1} style={styles.flex}>
         {side.teamName}
         {side.teamId === myTeamId ? ' (você)' : ''}
       </ThemedText>
-      <ThemedText
-        type={winner ? 'smallBold' : 'small'}
-        style={[styles.points, winner && { color: theme.primary }]}>
+      <ThemedText type="label" style={[styles.points, winner && { color: theme.primary }]}>
         {matchup.status === 'scheduled' ? '–' : formatPoints(side.points)}
       </ThemedText>
     </View>
@@ -242,14 +246,15 @@ const styles = StyleSheet.create({
   stageHeader: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
   match: {
     padding: Spacing.two + Spacing.one,
-    borderRadius: Radius.medium,
+    borderRadius: Radius.small,
     borderWidth: 1,
+    borderLeftWidth: 3,
     gap: Spacing.one,
   },
   pending: { borderStyle: 'dashed' },
   side: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   seed: { width: 18, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  points: { minWidth: 48, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  points: { minWidth: 48, textAlign: 'right', fontSize: 18, fontVariant: ['tabular-nums'] },
   loser: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
   champion: {
@@ -257,8 +262,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: Radius.large,
+    borderRadius: Radius.small,
+    borderWidth: 1,
+    borderTopWidth: 3,
   },
-  trophy: { fontSize: 36, lineHeight: 44 },
-  onAccent: { color: '#11181C' },
 });

@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { DraftStateDto } from '@/api/generated';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -95,11 +96,14 @@ export function WaitingRoom({
                 {online === null ? '' : online ? ' · na sala' : ' · fora da sala'}
               </ThemedText>
             </View>
-            <ThemedText
-              type="smallBold"
-              style={{ color: t.ready ? theme.primary : theme.textSecondary }}>
-              {t.ready ? '✓ Pronto' : 'Aguardando'}
-            </ThemedText>
+            <View style={styles.readyState}>
+              {t.ready ? <Icon name="check" size={16} color={theme.primary} /> : null}
+              <ThemedText
+                type="smallBold"
+                style={{ color: t.ready ? theme.primary : theme.textSecondary }}>
+                {t.ready ? 'Pronto' : 'Aguardando'}
+              </ThemedText>
+            </View>
           </ThemedView>
         );
       })}
@@ -138,6 +142,7 @@ export function WaitingRoom({
 }
 
 const styles = StyleSheet.create({
+  readyState: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   container: { gap: Spacing.two },
   row: {
     flexDirection: 'row',

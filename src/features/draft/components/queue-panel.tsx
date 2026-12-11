@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ClubBadge } from '@/components/club-badge';
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
@@ -67,7 +68,7 @@ export function QueuePanel({
 
       {!queue.loading && items.length === 0 ? (
         <ThemedText themeColor="textSecondary">
-          Nenhum favorito ainda. Toque na ☆ ao lado de um jogador na aba Jogadores.
+          Nenhum favorito ainda. Toque na estrela ao lado de um jogador na aba Jogadores.
         </ThemedText>
       ) : null}
 
@@ -95,13 +96,13 @@ export function QueuePanel({
           {canPickNow ? null : (
             <>
               <IconButton
-                label="▲"
+                icon="chevronUp"
                 a11y={`Subir ${item.name}`}
                 disabled={i === 0}
                 onPress={() => queue.move(item.playerId, -1)}
               />
               <IconButton
-                label="▼"
+                icon="chevronDown"
                 a11y={`Descer ${item.name}`}
                 disabled={i === items.length - 1}
                 onPress={() => queue.move(item.playerId, 1)}
@@ -109,7 +110,7 @@ export function QueuePanel({
             </>
           )}
           <IconButton
-            label="✕"
+            icon="close"
             a11y={`Tirar ${item.name} dos favoritos`}
             danger
             onPress={() => queue.remove(item.playerId)}
@@ -126,13 +127,13 @@ export function QueuePanel({
 }
 
 function IconButton({
-  label,
+  icon,
   a11y,
   onPress,
   disabled,
   danger,
 }: {
-  label: string;
+  icon: IconName;
   a11y: string;
   onPress(): void;
   disabled?: boolean;
@@ -153,9 +154,7 @@ function IconButton({
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
-      <ThemedText type="smallBold" style={danger ? { color: theme.danger } : undefined}>
-        {label}
-      </ThemedText>
+      <Icon name={icon} size={18} color={danger ? theme.danger : theme.text} />
     </Pressable>
   );
 }

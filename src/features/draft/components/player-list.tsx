@@ -6,6 +6,7 @@ import type { PlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ClubBadge } from '@/components/club-badge';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading, LoadingMore } from '@/components/loading';
@@ -272,13 +273,11 @@ export function PlayerList({
                 hitSlop={8}
                 onPress={() => onToggleFavorite(item)}
                 style={({ pressed }) => [styles.star, pressed && styles.pressed]}>
-                <ThemedText
-                  style={[
-                    styles.starText,
-                    { color: favorite ? theme.accent : theme.textSecondary },
-                  ]}>
-                  {favorite ? '★' : '☆'}
-                </ThemedText>
+                <Icon
+                  name={favorite ? 'star' : 'starOutline'}
+                  size={22}
+                  color={favorite ? theme.primary : theme.textSecondary}
+                />
               </Pressable>
             </View>
           );
@@ -361,7 +360,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
   star: { paddingHorizontal: Spacing.one },
-  starText: { fontSize: 22, lineHeight: 26 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   confirm: { padding: Spacing.three, borderRadius: Radius.medium, gap: Spacing.two },
 });

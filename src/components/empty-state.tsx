@@ -1,29 +1,47 @@
-import { StyleSheet } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
+import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
 
 type EmptyStateProps = {
   title: string;
   description: string;
+  /** Ícone ao lado do título (opcional). */
+  icon?: IconName;
+  /** Ação que resolve o vazio, como "Criar liga". */
+  action?: ReactNode;
 };
 
-/** Cartão de "ainda não tem nada aqui", usado pelas telas que ainda não foram construídas. */
-export function EmptyState({ title, description }: EmptyStateProps) {
+/**
+ * Tela ou seção sem nada ainda. Não é um cartão: um filete dourado à esquerda
+ * marca o recado, e a ação (quando houver) diz o que fazer a seguir.
+ */
+export function EmptyState({ title, description, icon, action }: EmptyStateProps) {
+  const theme = useTheme();
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="subtitle">{title}</ThemedText>
+    <View style={[styles.box, { borderLeftColor: theme.primary }]}>
+      <View style={styles.heading}>
+        {icon ? <Icon name={icon} size={22} color={theme.primary} /> : null}
+        <ThemedText type="subtitle">{title}</ThemedText>
+      </View>
       <ThemedText themeColor="textSecondary">{description}</ThemedText>
-    </ThemedView>
+      {action ? <View style={styles.action}>{action}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.four,
-    borderRadius: Radius.large,
+  box: {
+    paddingVertical: Spacing.three,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+    borderLeftWidth: 3,
     gap: Spacing.two,
   },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  action: { alignSelf: 'flex-start', marginTop: Spacing.one },
 });

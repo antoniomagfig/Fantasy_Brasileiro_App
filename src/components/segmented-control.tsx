@@ -34,13 +34,13 @@ export function SegmentedControl<T extends string>({
             onPress={() => onChange(o.value)}
             style={({ pressed }) => [
               styles.segment,
-              selected && { backgroundColor: theme.primary },
+              selected && { backgroundColor: theme.backgroundSelected, borderColor: theme.primary },
               pressed && !selected && styles.pressed,
             ]}>
             <ThemedText
               type="smallBold"
               numberOfLines={1}
-              style={{ color: selected ? theme.onPrimary : theme.textSecondary }}>
+              style={{ color: selected ? theme.primary : theme.textSecondary }}>
               {o.label}
             </ThemedText>
           </Pressable>
@@ -65,6 +65,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.two,
     borderRadius: Radius.small,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   pressed: { opacity: 0.7 },
 });

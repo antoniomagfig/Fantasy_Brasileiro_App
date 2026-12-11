@@ -1,51 +1,89 @@
 /**
- * Tema do app: cores claras e escuras, espaçamentos e raios.
- * Verde de gramado como cor principal, amarelo como destaque.
+ * Identidade visual: "noite de final". Azul-marinho fundo como um estádio à
+ * noite e dourado de taça só onde tem valor (ação principal, líder, pontos,
+ * aba ativa). Um tema só, escuro, no celular e na web: a marca é noturna.
+ *
+ * Use sempre as cores de useTheme(); não escreva hex soltos nas telas.
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+const Night = {
+  /** Texto principal: branco puxado para o azul, cansa menos que #FFF. */
+  text: '#E8EBFA',
+  textSecondary: '#98A1C8',
+  /** Fundo da tela. */
+  background: '#070A24',
+  /** Superfície de cartões, linhas de lista e campos. */
+  backgroundElement: '#0F1540',
+  /** Superfície selecionada ou em destaque. */
+  backgroundSelected: '#18205A',
+  border: '#26306E',
+  /** Ouro: ação principal, aba ativa, pontos, líder. */
+  primary: '#F2C230',
+  onPrimary: '#0A0E33',
+  /** Ouro mais claro, para avisos e o que está pendente. */
+  accent: '#FFD866',
+  danger: '#FF5C6C',
+  onDanger: '#1A0509',
+  /** Pódio do mata-mata e da tabela. */
+  gold: '#F2C230',
+  silver: '#C3CAE3',
+  bronze: '#D08A55',
+  /** Gramado noturno da escalação. */
+  pitch: '#0C1A4A',
+  pitchStripe: '#0A1640',
+  pitchLine: 'rgba(242, 194, 48, 0.45)',
+  /** Fundo da camisa de quem está no campo e texto em cima dela. */
+  shirt: '#E8EBFA',
+  onShirt: '#0A0E33',
+} as const;
+
 export const Colors = {
-  light: {
-    text: '#11181C',
-    textSecondary: '#5B6470',
-    background: '#FFFFFF',
-    backgroundElement: '#F1F4F2',
-    backgroundSelected: '#DDE7E0',
-    border: '#D5DCD7',
-    primary: '#0B8A43',
-    onPrimary: '#FFFFFF',
-    accent: '#F5C400',
-    danger: '#C62828',
+  light: Night,
+  dark: Night,
+} as const;
+
+export type ThemeColor = keyof typeof Night;
+
+/**
+ * Famílias carregadas em src/app/_layout.tsx. No Android cada peso é uma
+ * família diferente, por isso o ThemedText escolhe a família pelo fontWeight.
+ * display: Saira Condensed (placar, títulos, números); body: Archivo.
+ */
+export const FontFamilies = {
+  display: {
+    '400': 'SairaCondensed_500Medium',
+    '500': 'SairaCondensed_500Medium',
+    '600': 'SairaCondensed_600SemiBold',
+    '700': 'SairaCondensed_700Bold',
+    '800': 'SairaCondensed_700Bold',
   },
-  dark: {
-    text: '#ECEDEE',
-    textSecondary: '#A3ABB5',
-    background: '#0E1211',
-    backgroundElement: '#1A201E',
-    backgroundSelected: '#25302B',
-    border: '#2E3833',
-    primary: '#2FBF6B',
-    onPrimary: '#06140C',
-    accent: '#F5C400',
-    danger: '#EF5350',
+  body: {
+    '400': 'Archivo_400Regular',
+    '500': 'Archivo_500Medium',
+    '600': 'Archivo_600SemiBold',
+    '700': 'Archivo_700Bold',
+    '800': 'Archivo_700Bold',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type FontRole = keyof typeof FontFamilies;
 
-export const Fonts = Platform.select({
-  web: {
-    sans: 'var(--font-display)',
-    mono: 'var(--font-mono)',
-  },
-  default: {
-    sans: undefined,
-    mono: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-});
+/** Família certa para o papel e o peso (fontWeight de 100 a 900, ou bold). */
+export function fontFamilyFor(role: FontRole, weight?: string | number) {
+  const w = weight === 'bold' ? 700 : Number(weight ?? 400) || 400;
+  const key = w >= 750 ? '800' : w >= 650 ? '700' : w >= 550 ? '600' : w >= 450 ? '500' : '400';
+  return FontFamilies[role][key];
+}
+
+export const Fonts = {
+  sans: FontFamilies.body['400'],
+  display: FontFamilies.display['700'],
+  mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+};
 
 export const Spacing = {
   half: 2,
@@ -57,10 +95,11 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/** Cantos retos, como uma placa de troféu; nada de pílula em tudo. */
 export const Radius = {
-  small: 8,
-  medium: 12,
-  large: 20,
+  small: 4,
+  medium: 6,
+  large: 8,
 } as const;
 
 export const MaxContentWidth = 720;

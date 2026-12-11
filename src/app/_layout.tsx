@@ -1,37 +1,66 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+} from '@expo-google-fonts/archivo';
+import {
+  SairaCondensed_500Medium,
+  SairaCondensed_600SemiBold,
+  SairaCondensed_700Bold,
+} from '@expo-google-fonts/saira-condensed';
+import { useFonts } from 'expo-font';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { Colors } from '@/constants/theme';
+import { Colors, FontFamilies } from '@/constants/theme';
 import { usePendingInvite } from '@/features/leagues/pending-invite';
 import { useUnreadPolling } from '@/features/notifications/unread-store';
 import { usePushNotifications } from '@/features/notifications/use-push-notifications';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 
 SplashScreen.preventAutoHideAsync();
 
+// Um tema só (escuro): a identidade do app é a noite de estádio.
+const colors = Colors.dark;
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.background,
+    text: colors.text,
+    border: colors.border,
+  },
+  fonts: {
+    regular: { fontFamily: FontFamilies.body['400'], fontWeight: 'normal' as const },
+    medium: { fontFamily: FontFamilies.body['500'], fontWeight: 'normal' as const },
+    bold: { fontFamily: FontFamilies.display['700'], fontWeight: 'normal' as const },
+    heavy: { fontFamily: FontFamilies.display['700'], fontWeight: 'normal' as const },
+  },
+};
+
 export default function RootLayout() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const colors = Colors[scheme];
-  const navigationTheme = {
-    ...base,
-    colors: {
-      ...base.colors,
-      primary: colors.primary,
-      background: colors.background,
-      card: colors.background,
-      text: colors.text,
-      border: colors.border,
-    },
-  };
+  // Se a fonte falhar, o app segue com a do sistema em vez de travar na abertura.
+  const [fontsLoaded, fontError] = useFonts({
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    SairaCondensed_500Medium,
+    SairaCondensed_600SemiBold,
+    SairaCondensed_700Bold,
+  });
+
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <AuthProvider>
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
         <RootNavigator />
       </ThemeProvider>
     </AuthProvider>
