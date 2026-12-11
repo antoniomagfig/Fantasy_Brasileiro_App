@@ -144,6 +144,7 @@ export function useDraftRoom(leagueId: string): DraftRoom {
           status: payload.status ?? prev.status,
           currentPick: payload.currentPick !== undefined ? payload.currentPick : prev.currentPick,
           pausedRemainingMs: event === 'draft_resumed' ? null : prev.pausedRemainingMs,
+          pauseReason: event === 'draft_resumed' ? null : prev.pauseReason,
           serverNow: payload.serverNow ?? prev.serverNow,
         };
         if (event === 'pick_made' && payload.pick) {
@@ -164,8 +165,11 @@ export function useDraftRoom(leagueId: string): DraftRoom {
         return next;
       });
 
-      // Pausa traz o tempo que sobrou só no GET.
-      if (gap || needsFullState || event === 'draft_paused') void refresh();
+      // Pausa traz o tempo que sobrou (e o motivo) só no GET; a retomada
+      // depois do intervalo zera os "pronto".
+      if (gap || needsFullState || event === 'draft_paused' || event === 'draft_resumed') {
+        void refresh();
+      }
     },
     [leagueId, refresh, syncClock],
   );
