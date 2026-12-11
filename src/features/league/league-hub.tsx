@@ -11,6 +11,7 @@ import { TabBar } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MarketStrip } from '@/features/market/market-badge';
 import { Market, type MarketTab } from '@/features/roster/market';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -172,6 +173,7 @@ function Hub({
         </Pressable>
       </View>
       {champion ? <ChampionCard name={champion.name} mine={champion.isMine} /> : null}
+      {beforeDraft || league.data.status === 'finished' ? null : <MarketStrip />}
       {beforeDraft ? null : (
         <TabBar tabs={HUB_TABS} labels={TAB_LABELS} value={tab} onChange={setTab} />
       )}
