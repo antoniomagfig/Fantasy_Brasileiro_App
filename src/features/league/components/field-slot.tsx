@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LineupPlayerDto } from '@/api/generated';
 import { ClubBadge } from '@/components/club-badge';
-import { Fonts, Spacing } from '@/constants/theme';
+import { fontFamilyFor, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { STATUS_LABELS } from './player-badge';
@@ -28,9 +28,6 @@ type FieldSlotProps = {
   onPress?: () => void;
 };
 
-const SHIRT = '#FFFFFF';
-const SHIRT_EMPTY = 'rgba(255,255,255,0.25)';
-
 /** Um lugar no campo: camisa com a posição (ou os pontos) e o nome embaixo. */
 export function FieldSlot({
   player,
@@ -45,7 +42,7 @@ export function FieldSlot({
 }: FieldSlotProps) {
   const theme = useTheme();
   const status = player && showStatus ? STATUS_LABELS[player.status] : null;
-  const ring = selected ? theme.accent : target ? '#FFFFFF' : 'transparent';
+  const ring = selected ? theme.primary : target ? theme.text : 'transparent';
 
   return (
     <Pressable
@@ -58,10 +55,14 @@ export function FieldSlot({
       <View
         style={[
           styles.shirt,
-          { backgroundColor: player ? SHIRT : SHIRT_EMPTY, borderColor: ring },
+          {
+            backgroundColor: player ? theme.shirt : 'transparent',
+            borderColor: player ? ring : selected ? ring : theme.pitchLine,
+          },
+          !player && styles.dashed,
           target && !selected && styles.dashed,
         ]}>
-        <Text style={[styles.shirtText, { color: player ? '#0B5A2C' : '#FFFFFF' }]}>
+        <Text style={[styles.shirtText, { color: player ? theme.onShirt : theme.textSecondary }]}>
           {badge ?? position}
         </Text>
         {player ? (
@@ -73,15 +74,18 @@ export function FieldSlot({
           <View
             style={[
               styles.dot,
-              { backgroundColor: player?.status === 'doubtful' ? theme.accent : theme.danger },
+              {
+                backgroundColor: player?.status === 'doubtful' ? theme.accent : theme.danger,
+                borderColor: theme.pitch,
+              },
             ]}
           />
         ) : null}
       </View>
-      <Text numberOfLines={1} style={styles.name}>
+      <Text numberOfLines={1} style={[styles.name, { color: theme.text }]}>
         {player ? player.name : 'Vazio'}
       </Text>
-      <Text numberOfLines={1} style={styles.caption}>
+      <Text numberOfLines={1} style={[styles.caption, { color: theme.textSecondary }]}>
         {status ?? caption ?? (player ? (player.clubShortName ?? '') : 'sem jogador')}
       </Text>
     </Pressable>
@@ -91,17 +95,24 @@ export function FieldSlot({
 const styles = StyleSheet.create({
   slot: { alignItems: 'center', flex: 1, minWidth: 0, maxWidth: 84, gap: Spacing.half },
   dim: { opacity: 0.55 },
+  // Placa de número de camisa: retângulo de canto curto, não bolinha.
   shirt: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 40,
+    borderRadius: Radius.small,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
+    borderWidth: 2,
   },
-  dashed: { borderStyle: 'dashed' },
-  shirtText: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '800' },
-  crest: { position: 'absolute', bottom: -4, left: -6 },
+  dashed: { borderStyle: 'dashed', borderWidth: 1 },
+  shirtText: {
+    fontFamily: fontFamilyFor('display', 700),
+    fontSize: 17,
+    lineHeight: 20,
+    letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  crest: { position: 'absolute', bottom: -6, left: -8 },
   dot: {
     position: 'absolute',
     top: -2,
@@ -110,19 +121,15 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
   },
   name: {
-    fontFamily: Fonts.sans,
-    color: '#FFFFFF',
+    fontFamily: fontFamilyFor('body', 600),
     fontSize: 12,
-    fontWeight: '700',
     textAlign: 'center',
     maxWidth: '100%',
   },
   caption: {
-    fontFamily: Fonts.sans,
-    color: 'rgba(255,255,255,0.8)',
+    fontFamily: fontFamilyFor('body', 400),
     fontSize: 11,
     textAlign: 'center',
     maxWidth: '100%',

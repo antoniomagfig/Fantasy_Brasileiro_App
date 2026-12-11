@@ -14,7 +14,7 @@ type TabBarProps<T extends string> = {
 };
 
 /**
- * Abas principais de uma tela (texto com sublinhado verde). Ocupam a largura
+ * Abas principais de uma tela (texto condensado com sublinhado dourado). Ocupam a largura
  * toda quando cabem e rolam de lado no celular estreito. Para escolher entre
  * duas ou três vistas dentro de uma aba, use SegmentedControl; para filtros, Chip.
  * Por padrão encosta nas bordas da tela (a margem negativa desfaz o padding de
@@ -44,9 +44,9 @@ export function TabBar<T extends string>({
               onPress={() => onChange(t)}
               style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
               <ThemedText
-                type="smallBold"
+                type="label"
                 numberOfLines={1}
-                style={{ color: selected ? theme.text : theme.textSecondary }}>
+                style={[styles.label, { color: selected ? theme.text : theme.textSecondary }]}>
                 {labels[t]}
               </ThemedText>
               <View
@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     gap: Spacing.two,
   },
-  indicator: { alignSelf: 'stretch', height: 3, borderRadius: 2, marginBottom: -1 },
+  label: { fontSize: 17, lineHeight: 20 },
+  indicator: { alignSelf: 'stretch', height: 3, marginBottom: -1 },
   pressed: { opacity: 0.7 },
 });

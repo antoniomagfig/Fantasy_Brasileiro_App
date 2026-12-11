@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { FORMATIONS, type Position } from '@/features/draft/rules';
 
 type Slotted = { playerId: string; position: string };
@@ -13,9 +13,11 @@ type PitchProps<T extends Slotted> = {
   renderSlot(player: T | null, position: Position, key: string): ReactNode;
 };
 
-const GRASS = '#1F7A3E';
-const GRASS_DARK = '#1A6B36';
-const LINE = 'rgba(255,255,255,0.35)';
+// Gramado noturno: faixas em azul e as linhas em ouro fino, como o campo
+// visto da tribuna com os refletores acesos.
+const GRASS = Colors.dark.pitch;
+const GRASS_DARK = Colors.dark.pitchStripe;
+const LINE = Colors.dark.pitchLine;
 
 /**
  * Campo com os titulares na formação: ataque em cima, goleiro embaixo.
@@ -65,12 +67,12 @@ export function Pitch<T extends Slotted>({ formation, starters, renderSlot }: Pi
 const styles = StyleSheet.create({
   pitch: {
     backgroundColor: GRASS,
-    borderRadius: Radius.medium,
+    borderRadius: Radius.small,
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.one,
     gap: Spacing.three,
     overflow: 'hidden',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: LINE,
   },
   stripe: { position: 'absolute', left: 0, right: 0, height: '25%', backgroundColor: GRASS_DARK },
@@ -81,7 +83,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: '50%',
-    height: 2,
+    height: 1,
     backgroundColor: LINE,
   },
   circle: {
@@ -93,7 +95,7 @@ const styles = StyleSheet.create({
     marginLeft: -48,
     marginTop: -48,
     borderRadius: 48,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: LINE,
   },
   box: {
@@ -102,7 +104,7 @@ const styles = StyleSheet.create({
     left: '25%',
     right: '25%',
     height: '14%',
-    borderWidth: 2,
+    borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: LINE,
   },

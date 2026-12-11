@@ -5,6 +5,7 @@ import { api } from '@/api/client';
 import type { TeamDto, TradeDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { Icon } from '@/components/icon';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -116,11 +117,11 @@ export function TradeBuilder({
             dimmed={full}
             onPress={full ? undefined : () => setSelected(toggle(selected, p.playerId))}
             right={
-              <ThemedText
-                type="smallBold"
-                style={{ color: on ? theme.primary : theme.textSecondary }}>
-                {on ? '✓' : '+'}
-              </ThemedText>
+              <Icon
+                name={on ? 'check' : 'add'}
+                size={20}
+                color={on ? theme.primary : theme.textSecondary}
+              />
             }
           />
         );

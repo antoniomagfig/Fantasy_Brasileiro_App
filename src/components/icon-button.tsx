@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   button: {
     width: 44,
     height: 44,
-    borderRadius: Radius.medium,
+    borderRadius: Radius.small,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

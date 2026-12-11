@@ -31,19 +31,28 @@ export function Button({
   const inactive = Boolean(disabled || loading);
   const filled = variant === 'primary' || variant === 'danger';
   const tint = variant === 'danger' || variant === 'dangerOutline' ? theme.danger : theme.primary;
-  // Desativado fica cinza, para não parecer um botão apertável.
+  // Desativado fica apagado, para não parecer um botão apertável. O contorno
+  // (secondary) é neutro: o ouro fica só para a ação principal da tela.
   const textColor = disabled
     ? theme.textSecondary
     : variant === 'danger'
-      ? '#FFFFFF'
+      ? theme.onDanger
       : filled
         ? theme.onPrimary
-        : tint;
+        : variant === 'secondary'
+          ? theme.text
+          : tint;
   const look = filled
     ? { backgroundColor: disabled ? theme.backgroundSelected : tint }
     : variant === 'ghost'
       ? styles.ghost
-      : { borderColor: disabled ? theme.border : tint, borderWidth: 1 };
+      : variant === 'secondary'
+        ? {
+            borderColor: theme.border,
+            borderWidth: 1,
+            backgroundColor: disabled ? 'transparent' : theme.backgroundElement,
+          }
+        : { borderColor: disabled ? theme.border : tint, borderWidth: 1 };
 
   return (
     <Pressable
@@ -61,7 +70,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <ThemedText type="smallBold" style={{ color: textColor }}>
+        <ThemedText type="smallBold" style={[styles.label, { color: textColor }]}>
           {title}
         </ThemedText>
       )}
@@ -77,7 +86,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  small: { minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: Radius.small },
+  small: { minHeight: 36, paddingHorizontal: Spacing.three },
   ghost: { paddingHorizontal: Spacing.two },
-  pressed: { opacity: 0.75 },
+  label: { fontSize: 15, letterSpacing: 0.2 },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.99 }] },
 });

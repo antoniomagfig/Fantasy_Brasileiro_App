@@ -24,13 +24,13 @@ export function Chip({ label, selected, onPress, grow }: ChipProps) {
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? theme.primary : theme.backgroundElement,
+          backgroundColor: selected ? theme.backgroundSelected : theme.backgroundElement,
           borderColor: selected ? theme.primary : theme.border,
         },
         grow && styles.grow,
         pressed && styles.pressed,
       ]}>
-      <ThemedText type="smallBold" style={{ color: selected ? theme.onPrimary : theme.text }}>
+      <ThemedText type="smallBold" style={{ color: selected ? theme.primary : theme.text }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.one,
-    borderRadius: Radius.large,
+    borderRadius: Radius.small,
     borderWidth: 1,
   },
   grow: { flex: 1, alignItems: 'center', paddingHorizontal: Spacing.one },

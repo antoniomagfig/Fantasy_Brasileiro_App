@@ -147,7 +147,7 @@ function Hub({
       contentInsetAdjustmentBehavior="automatic">
       <View style={styles.header}>
         <View style={styles.fill}>
-          <ThemedText type="subtitle">{league.data.name}</ThemedText>
+          <ThemedText type="title">{league.data.name}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {myTeam ? myTeam.name : 'Sem time'} · temporada {league.data.seasonYear}
           </ThemedText>

@@ -165,7 +165,9 @@ function OwnerCard({ data, leagueId }: { data: PlayerDetailDto; leagueId: string
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <ThemedView type="backgroundElement" style={styles.tile}>
-      <ThemedText type="subtitle">{value}</ThemedText>
+      <ThemedText type="title" themeColor="primary">
+        {value}
+      </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
       </ThemedText>

@@ -232,7 +232,8 @@ function Item({
         styles.card,
         {
           backgroundColor: unread ? theme.backgroundSelected : theme.backgroundElement,
-          borderColor: unread ? tone : 'transparent',
+          borderColor: theme.border,
+          borderLeftColor: unread ? tone : theme.border,
         },
       ]}>
       <Pressable
@@ -308,8 +309,9 @@ const styles = StyleSheet.create({
   },
   footer: { marginVertical: Spacing.three },
   card: {
-    borderRadius: Radius.medium,
+    borderRadius: Radius.small,
     borderWidth: 1,
+    borderLeftWidth: 3,
     padding: Spacing.three,
     gap: Spacing.two,
   },

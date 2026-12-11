@@ -71,7 +71,7 @@ function RoundView() {
           onPress={() => setNumber(r.number - 1)}
         />
         <View style={styles.roundTitle}>
-          <ThemedText type="subtitle">Rodada {r.number}</ThemedText>
+          <ThemedText type="title">Rodada {r.number}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {ROUND_STATUS[r.status] ?? r.status}
           </ThemedText>
@@ -84,7 +84,7 @@ function RoundView() {
         />
       </View>
 
-      <ThemedText type="smallBold">Jogos</ThemedText>
+      <ThemedText type="subtitle">Jogos</ThemedText>
       {r.matches.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary">
           Os jogos desta rodada ainda não foram importados.
@@ -97,7 +97,7 @@ function RoundView() {
         </ThemedView>
       )}
 
-      <ThemedText type="smallBold">Quem mais pontuou</ThemedText>
+      <ThemedText type="subtitle">Quem mais pontuou</ThemedText>
       {r.topPlayers.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary">
           Ninguém pontuou ainda nesta rodada.
@@ -137,15 +137,15 @@ function MatchRow({ match: m, first }: { match: BrasileiraoMatchDto; first: bool
     <View style={[styles.matchRow, !first && { borderTopColor: theme.border, borderTopWidth: 1 }]}>
       <View style={styles.matchLine}>
         <View style={[styles.side, styles.sideHome]}>
-          <ThemedText type="smallBold">{m.homeShortName}</ThemedText>
+          <ThemedText type="label">{m.homeShortName}</ThemedText>
           <ClubBadge url={m.homeBadgeUrl} shortName={m.homeShortName} size={24} />
         </View>
-        <ThemedText type="smallBold" style={styles.score}>
+        <ThemedText type="subtitle" style={styles.score}>
           {hasScore ? `${m.homeScore} x ${m.awayScore}` : 'x'}
         </ThemedText>
         <View style={styles.side}>
           <ClubBadge url={m.awayBadgeUrl} shortName={m.awayShortName} size={24} />
-          <ThemedText type="smallBold">{m.awayShortName}</ThemedText>
+          <ThemedText type="label">{m.awayShortName}</ThemedText>
         </View>
       </View>
       <ThemedText
@@ -178,7 +178,7 @@ function TopPlayerRow({
         !first && { borderTopColor: theme.border, borderTopWidth: 1 },
         pressed && styles.pressed,
       ]}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.rank}>
+      <ThemedText type="label" themeColor="textSecondary" style={styles.rank}>
         {rank}
       </ThemedText>
       <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={24} />
@@ -191,7 +191,7 @@ function TopPlayerRow({
           {scouts.length > 0 ? ` · ${scouts.join(' ')}` : ''}
         </ThemedText>
       </View>
-      <ThemedText type="smallBold" style={{ color: theme.primary }}>
+      <ThemedText type="subtitle" style={[styles.points, { color: theme.primary }]}>
         {formatPoints(p.points)}
       </ThemedText>
     </Pressable>
@@ -243,7 +243,7 @@ function ClubTable() {
       </ThemedView>
       <ThemedText type="small" themeColor="textSecondary">
         Brasileirão {result.data.year}. Desempate por vitórias, saldo e gols marcados. Acima da
-        linha verde: zona de Libertadores; abaixo da vermelha: rebaixamento.
+        linha dourada: zona de Libertadores; abaixo da vermelha: rebaixamento.
       </ThemedText>
     </View>
   );
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   gap: { gap: Spacing.three },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  card: { borderRadius: Radius.medium, overflow: 'hidden' },
+  card: { borderRadius: Radius.small, overflow: 'hidden' },
   roundNav: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   roundTitle: { flex: 1, alignItems: 'center' },
   matchRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, gap: 2 },
@@ -320,7 +320,8 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   rank: { width: 20, textAlign: 'center' },
-  table: { borderRadius: Radius.medium, overflow: 'hidden' },
+  points: { fontVariant: ['tabular-nums'] },
+  table: { borderRadius: Radius.small, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
