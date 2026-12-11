@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { RoundPlayerDto, TeamRoundDto } from '@/api/generated';
-import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { POSITIONS } from '@/features/draft/rules';
 import { useTheme } from '@/hooks/use-theme';
 
+import { BenchJersey } from './bench-jersey';
 import { FieldSlot } from './field-slot';
 import { Pitch } from './pitch';
 import { formatPoints } from './player-badge';
@@ -151,10 +151,7 @@ function PlayerLine({
           subbedOut && { borderLeftWidth: 3, borderLeftColor: theme.danger },
         ]}
         accessibilityLabel={`${player.name}, ${formatPoints(player.points)} pontos`}>
-        <ThemedText type="smallBold" style={styles.pos}>
-          {player.position}
-        </ThemedText>
-        <ClubBadge shortName={player.clubShortName} size={22} />
+        <BenchJersey position={player.position} clubShortName={player.clubShortName} />
         <View style={styles.flex}>
           <View style={styles.nameRow}>
             {subbedOut ? <SubArrow direction="out" size={14} /> : null}
@@ -202,7 +199,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.medium,
   },
-  pos: { width: 32 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   shrink: { flexShrink: 1 },
   faded: { opacity: 0.6 },

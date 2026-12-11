@@ -24,7 +24,7 @@ export function ClubBadge({ shortName, size = 20 }: ClubBadgeProps) {
   const theme = useTheme();
   const clipId = `club-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const label = shortName?.trim() || '—';
-  const colors: ClubColors = clubColors(shortName) ?? {
+  const colors: Omit<ClubColors, 'kit'> = clubColors(shortName) ?? {
     primary: theme.backgroundSelected,
     secondary: theme.border,
     ink: theme.text,
@@ -69,7 +69,7 @@ export function ClubBadge({ shortName, size = 20 }: ClubBadgeProps) {
   );
 }
 
-function PatternShapes({ colors }: { colors: ClubColors }) {
+function PatternShapes({ colors }: { colors: Omit<ClubColors, 'kit'> }) {
   const fill = colors.secondary;
   switch (colors.pattern) {
     case 'stripes':
