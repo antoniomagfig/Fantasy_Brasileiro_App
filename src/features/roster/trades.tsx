@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { TradeDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Spacing } from '@/constants/theme';
 import { useApi } from '@/features/league/use-api';
 
@@ -30,11 +31,7 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
   const league = useApi(() => api.leaguesGet(leagueId), `league:${leagueId}`, tick);
   const trades = useApi(() => api.tradesList(leagueId), `trades:${leagueId}`, tick);
   // Só para saber a janela: quando a proposta vence e se há rodada em andamento.
-  const faWindow = useApi(
-    () => api.freeAgencyFreeAgents(leagueId, { limit: 1 }).then((p) => p.window),
-    `fa-window:${leagueId}`,
-    tick,
-  );
+  const faWindow = useApi(() => api.freeAgencyMarketState(), `fa-window:${leagueId}`, tick);
 
   const [view, setView] = useState<Section>('received');
   const [busy, setBusy] = useState<{ id: string; action: 'accept' | 'reject' | 'cancel' } | null>(
@@ -43,7 +40,7 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState<string | null>(null);
 
-  if (!trades.data && !trades.error) return <ActivityIndicator style={styles.pad} />;
+  if (!trades.data && !trades.error) return <Loading rows={3} avatar={false} />;
   if (!trades.data) {
     return (
       <View style={styles.gap}>
@@ -67,9 +64,11 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
   const acceptBlocked =
     faWindow.data?.reason === 'ROUND_IN_PROGRESS'
       ? 'A rodada está em andamento: dá para aceitar depois que ela fechar.'
-      : !tradesOpen && status
-        ? 'Trocas só valem na fase de liga.'
-        : null;
+      : faWindow.data?.reason === 'ADMIN_CLOSED'
+        ? 'O mercado está fechado: dá para aceitar quando ele reabrir.'
+        : !tradesOpen && status
+          ? 'Trocas só valem na fase de liga.'
+          : null;
 
   async function act(trade: TradeDto, action: 'accept' | 'reject' | 'cancel') {
     setBusy({ id: trade.id, action });
@@ -171,7 +170,7 @@ export function Trades({ leagueId, teamId }: { leagueId: string; teamId: string 
             }}
           />
         ) : (
-          <ActivityIndicator />
+          <Loading variant="card" />
         )
       ) : null}
     </View>

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import { Button } from '@/components/button';
@@ -10,14 +10,16 @@ import { ChevronIcons } from '@/components/icon-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
+import { AdminMarketCard } from '@/features/admin/market-card';
 import { useApi } from '@/features/league/use-api';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/providers/auth-provider';
 
 const MIN_PASSWORD = 6;
 
-/** Perfil: nome, nome do time padrão, senha, times e sair. */
+/** Perfil: nome, nome do time padrão, senha, times, admin e sair. */
 export function Account() {
   const theme = useTheme();
   const { session, devMode, signOut } = useAuth();
@@ -40,7 +42,7 @@ export function Account() {
         <Button title="Tentar de novo" onPress={() => void me.refresh()} />
       </View>
     ) : (
-      <ActivityIndicator />
+      <Loading variant="card" />
     );
   }
 
@@ -90,6 +92,8 @@ export function Account() {
           </Pressable>
         ))}
       </ThemedView>
+
+      {me.data.isAdmin ? <AdminMarketCard /> : null}
 
       <Button
         title="Sair da conta"

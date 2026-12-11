@@ -29,7 +29,7 @@ export function NotificationBell() {
       {unread > 0 ? (
         <View
           style={[styles.badge, { backgroundColor: theme.danger, borderColor: theme.background }]}>
-          <ThemedText style={styles.badgeText}>{label}</ThemedText>
+          <ThemedText style={[styles.badgeText, { color: theme.onDanger }]}>{label}</ThemedText>
         </View>
       ) : null}
     </Pressable>
@@ -51,5 +51,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 12, fontWeight: '800' },
+  badgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
 });

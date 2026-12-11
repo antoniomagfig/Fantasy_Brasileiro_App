@@ -9,6 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { pickLabel } from '../rules';
+import { FadeIn } from './fade-in';
 import { formatSeconds, useCountdown } from '../use-countdown';
 import type { RealtimeStatus } from '../use-draft-room';
 
@@ -54,6 +55,10 @@ export function ClockHeader({
   const theme = useTheme();
   const current = draft.currentPick;
   const remaining = useCountdown(current?.deadline, clockOffsetMs);
+  // Até clockStartsAt a sala anuncia a escolha anterior; o relógio fica parado no tempo cheio.
+  const untilStart = useCountdown(current?.clockStartsAt, clockOffsetMs);
+  const announcing = draft.status === 'live' && untilStart !== null && untilStart > 0;
+  const roundBreak = draft.status === 'paused' && draft.pauseReason === 'round_break';
   const teamCount = draft.order.length;
   const onClock = current ? draft.order.find((o) => o.teamId === current.teamId) : undefined;
   const myTurn = Boolean(current && myTeamId && current.teamId === myTeamId);
@@ -66,8 +71,16 @@ export function ClockHeader({
         : 'Ordem sorteada.'
       : 'A ordem ainda não foi sorteada.';
 
+  const fullMs =
+    current?.deadline && current.clockStartsAt
+      ? Date.parse(current.deadline) - Date.parse(current.clockStartsAt)
+      : null;
   const shownMs =
-    draft.status === 'paused' ? (draft.pausedRemainingMs ?? null) : (remaining ?? null);
+    draft.status === 'paused'
+      ? (draft.pausedRemainingMs ?? null)
+      : announcing && fullMs !== null
+        ? fullMs
+        : (remaining ?? null);
   const urgent = shownMs !== null && shownMs <= 10_000 && draft.status === 'live';
 
   return (
@@ -76,11 +89,11 @@ export function ClockHeader({
       style={[styles.card, myTurn && { borderColor: theme.primary, borderWidth: 2 }]}>
       <View style={styles.row}>
         <ThemedText type="smallBold" themeColor="textSecondary">
-          {
-            STATUS_TEXT[
-              draft.status === 'scheduled' && !draft.scheduledAt ? 'not_scheduled' : draft.status
-            ]
-          }
+          {roundBreak
+            ? 'Intervalo do draft'
+            : STATUS_TEXT[
+                draft.status === 'scheduled' && !draft.scheduledAt ? 'not_scheduled' : draft.status
+              ]}
           {current && teamCount > 0
             ? ` · escolha ${pickLabel(current.pickNo, teamCount)} (${current.pickNo}/${draft.totalPicks})`
             : ''}
@@ -109,19 +122,41 @@ export function ClockHeader({
 
       {draft.status === 'live' || draft.status === 'paused' ? (
         <View style={styles.row}>
-          <View style={styles.flex}>
-            <ThemedText type="subtitle" style={myTurn && { color: theme.primary }}>
-              {myTurn ? 'Sua vez!' : (onClock?.teamName ?? '…')}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {myTurn ? 'Escolha um jogador na lista.' : 'está escolhendo'}
-              {onClock?.autoDraft ? ' · escolha automática' : ''}
-            </ThemedText>
-          </View>
+          <FadeIn key={`${current?.pickNo ?? 0}-${roundBreak}`} style={styles.flex}>
+            {roundBreak ? (
+              <>
+                <ThemedText type="subtitle">Fim da rodada {(current?.round ?? 1) - 1}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {myTurn ? 'Você' : (onClock?.teamName ?? 'O próximo time')} abre a rodada{' '}
+                  {current?.round ?? ''}.
+                </ThemedText>
+              </>
+            ) : (
+              <>
+                <ThemedText type="subtitle" style={myTurn && { color: theme.primary }}>
+                  {myTurn ? 'Sua vez!' : (onClock?.teamName ?? '…')}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {myTurn
+                    ? announcing
+                      ? 'Prepare-se: o relógio já vai começar.'
+                      : 'Escolha um jogador na lista ou nos favoritos.'
+                    : announcing
+                      ? 'é o próximo'
+                      : 'está escolhendo'}
+                  {onClock?.autoDraft ? ' · escolha automática' : ''}
+                </ThemedText>
+              </>
+            )}
+          </FadeIn>
           <ThemedText
             type="title"
             accessibilityLabel="Tempo restante"
-            style={[styles.clock, urgent && { color: theme.danger }]}>
+            style={[
+              styles.clock,
+              urgent && { color: theme.danger },
+              (announcing || draft.status === 'paused') && { color: theme.textSecondary },
+            ]}>
             {shownMs === null
               ? '–'
               : shownMs === 0 && draft.status === 'live'
@@ -175,7 +210,7 @@ export function ClockHeader({
           {isCommissioner ? (
             draft.status === 'live' ? (
               <Button title="Pausar" variant="secondary" loading={busy} onPress={onPause} />
-            ) : draft.status === 'paused' ? (
+            ) : draft.status === 'paused' && !roundBreak ? (
               <Button title="Retomar" loading={busy} onPress={onResume} />
             ) : null
           ) : null}

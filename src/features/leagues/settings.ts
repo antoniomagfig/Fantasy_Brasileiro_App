@@ -27,6 +27,8 @@ export type LeagueSettingsInput = {
   /** null = a primeira rodada ainda aberta (o servidor escolhe). */
   startRound: number | null;
   rosterSize: number;
+  /** Pausa no fim de cada rodada do draft; a próxima começa pelo comissário ou com todos prontos. */
+  draftRoundBreak: boolean;
 };
 
 export const DEFAULT_SETTINGS: LeagueSettingsInput = {
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: LeagueSettingsInput = {
   playoffFormat: 'semi',
   startRound: null,
   rosterSize: DEFAULT_ROSTER_SIZE,
+  draftRoundBreak: true,
 };
 
 /** Fase de liga só ida: N-1 rodadas, ou N quando N é ímpar (folga). */

@@ -1,20 +1,14 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { NotificationDto, NotificationKind } from '@/api/generated';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { LoadingMore, LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -32,6 +26,7 @@ const ICONS: Record<NotificationKind, Icon> = {
   team_joined: { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' },
   team_removed: { ios: 'person.badge.minus', android: 'person_remove', web: 'person_remove' },
   league_deleted: { ios: 'trash', android: 'delete', web: 'delete' },
+  market_changed: { ios: 'cart', android: 'storefront', web: 'storefront' },
 };
 
 /** Texto do botão que leva à tela certa da liga. */
@@ -46,6 +41,7 @@ const ACTIONS: Record<NotificationKind, string> = {
   team_joined: 'Ver liga',
   team_removed: 'Ver liga',
   league_deleted: 'Ver liga',
+  market_changed: 'Ver mercado',
 };
 
 /** "agora", "há 5 min", "há 3 h", "ontem", "há 4 dias", depois a data. */
@@ -165,7 +161,7 @@ export function NotificationInbox() {
             <Button title="Tentar de novo" onPress={() => void load()} />
           </View>
         ) : (
-          <ActivityIndicator />
+          <LoadingScreen />
         )}
       </View>
     );
@@ -203,7 +199,7 @@ export function NotificationInbox() {
           description="Propostas de troca, data do draft, sua vez de escolher e lembretes de escalação aparecem aqui."
         />
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : undefined}
+      ListFooterComponent={loadingMore ? <LoadingMore /> : undefined}
       renderItem={({ item }) => <Item item={item} onMarkRead={markRead} onOpen={open} />}
     />
   );
@@ -307,7 +303,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginBottom: Spacing.one,
   },
-  footer: { marginVertical: Spacing.three },
   card: {
     borderRadius: Radius.small,
     borderWidth: 1,

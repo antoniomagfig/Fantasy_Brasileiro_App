@@ -1,22 +1,25 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
-import type { DraftStateDto, PlayerDto } from '@/api/generated';
+import type { DraftPickDto, DraftStateDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { TabBar } from '@/components/tab-bar';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ClockHeader } from './components/clock-header';
 import { OrderBoard } from './components/order-board';
+import { PickAnnouncement } from './components/pick-announcement';
 import { PickFeed } from './components/pick-feed';
 import { PlayerList } from './components/player-list';
 import { QueuePanel } from './components/queue-panel';
+import { RoundBreak } from './components/round-break';
 import { WaitingRoom } from './components/waiting-room';
 import { Roster } from './components/roster';
 import { allowedPositions, countPositions } from './rules';
@@ -33,6 +36,9 @@ const TAB_LABELS: Record<Tab, string> = {
   feed: 'Escolhas',
   order: 'Ordem',
 };
+
+/** Quanto tempo o cartão de "fulano escolheu" fica na tela (o servidor segura a vez por 3 s). */
+const ANNOUNCE_MS = 3_200;
 
 /** Largura a partir da qual a sala mostra a lista e o resto lado a lado. */
 const WIDE = 900;
@@ -68,10 +74,30 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
     [myPicks, rosterSize],
   );
 
+  // Anuncia cada escolha nova (não as que já estavam feitas ao abrir a sala).
+  const [announced, setAnnounced] = useState<DraftPickDto | null>(null);
+  const seenPicks = useRef<number | null>(null);
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!picks) return;
+    const before = seenPicks.current;
+    seenPicks.current = picks.length;
+    if (before === null || picks.length <= before) return;
+    setAnnounced(picks[picks.length - 1] ?? null);
+    if (announceTimer.current) clearTimeout(announceTimer.current);
+    announceTimer.current = setTimeout(() => setAnnounced(null), ANNOUNCE_MS);
+  }, [picks]);
+  useEffect(
+    () => () => {
+      if (announceTimer.current) clearTimeout(announceTimer.current);
+    },
+    [],
+  );
+
   if (room.loading && !draft) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <ActivityIndicator />
+        <LoadingScreen />
       </View>
     );
   }
@@ -92,13 +118,13 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   const started = draft.status !== 'not_scheduled' && draft.status !== 'scheduled';
   const myTurn = Boolean(myTeamId && draft.currentPick?.teamId === myTeamId);
 
-  async function pick(player: PlayerDto) {
+  async function pick(playerId: string) {
     const current = draft?.currentPick;
     if (!current) return;
     setPicking(true);
     setPickError(null);
     try {
-      applyPick(await api.draftPick(leagueId, { pickNo: current.pickNo, playerId: player.id }));
+      applyPick(await api.draftPick(leagueId, { pickNo: current.pickNo, playerId }));
     } catch (err) {
       setPickError(toApiError(err).message);
     } finally {
@@ -138,6 +164,22 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
           myTeamId && void run(() => api.draftSetAutoDraft(myTeamId, { enabled }))
         }
       />
+      {draft.status === 'paused' && draft.pauseReason === 'round_break' ? (
+        <RoundBreak
+          draft={draft}
+          myTeamId={myTeamId}
+          isCommissioner={league.isCommissioner}
+          busy={busy}
+          onReady={(ready) => myTeamId && void run(() => api.draftSetReady(myTeamId, { ready }))}
+          onStartRound={() => void run(() => api.draftResume(leagueId))}
+          onDisableBreaks={() =>
+            void run(async () => {
+              await api.leaguesUpdate(leagueId, { draftRoundBreak: false });
+              return api.draftResume(leagueId);
+            })
+          }
+        />
+      ) : null}
       {actionError ? <ThemedText style={{ color: theme.danger }}>{actionError}</ThemedText> : null}
       {room.error ? (
         <ThemedText type="small" style={{ color: theme.danger }}>
@@ -156,7 +198,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
       canPick={canPick}
       picking={picking}
       pickError={pickError}
-      onPick={(p) => void pick(p)}
+      onPick={(p) => void pick(p.id)}
       favoriteIds={queue.ids}
       onToggleFavorite={queue.toggle}
     />
@@ -187,7 +229,17 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
         onStart={() => void run(() => api.draftStart(leagueId))}
       />
     ),
-    queue: <QueuePanel queue={queue} started={started} />,
+    queue: (
+      <QueuePanel
+        queue={queue}
+        started={started}
+        canPickNow={canPick && myTurn}
+        picking={picking}
+        pickError={pickError}
+        allowed={allowed}
+        onPick={(id) => void pick(id)}
+      />
+    ),
     roster: (
       <View style={styles.gap}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -240,9 +292,22 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
     : ['lobby', 'players', 'queue', 'order'];
   const shownTab = tab && mainTabs.includes(tab) ? tab : mainTabs[0];
 
+  const announcedTeam = announced
+    ? draft.order.find((o) => o.teamId === announced.teamId)
+    : undefined;
+  const announcement = (
+    <PickAnnouncement
+      pick={announced}
+      teamName={announcedTeam?.teamName ?? null}
+      isMine={Boolean(announced && announced.teamId === myTeamId)}
+      teamCount={draft.order.length || 1}
+    />
+  );
+
   if (wide) {
     return (
       <ThemedView style={styles.fill}>
+        {announcement}
         <View style={[styles.fill, styles.padded, styles.wideFrame]}>
           {header}
           <View style={[styles.fill, styles.columns]}>
@@ -261,6 +326,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
 
   return (
     <ThemedView style={[styles.fill, styles.padded]}>
+      {announcement}
       {header}
       {tabBar(mainTabs, shownTab, setTab)}
       {shownTab === 'players' ? (

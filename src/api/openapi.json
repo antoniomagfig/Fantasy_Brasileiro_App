@@ -1196,7 +1196,7 @@
     },
     "/v1/leagues/{id}/draft": {
       "get": {
-        "description": "Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
+        "description": "Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. Depois de cada escolha, currentPick.clockStartsAt fica uns 3 s à frente (anúncio de quem foi escolhido) e deadline já inclui esse tempo. Com roundBreak, a última escolha de cada rodada vem seguida de draft_paused {reason: round_break, finishedRound, nextRound}. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.",
         "operationId": "DraftController_state",
         "parameters": [
           {
@@ -1666,7 +1666,7 @@
     },
     "/v1/leagues/{id}/draft/resume": {
       "post": {
-        "description": "A vez volta com o tempo que sobrava, no mínimo 5 s.",
+        "description": "A vez volta com o tempo que sobrava, no mínimo 5 s. Na pausa entre rodadas, começa a próxima rodada com o tempo inteiro.",
         "operationId": "DraftController_resume",
         "parameters": [
           {
@@ -1905,7 +1905,7 @@
     },
     "/v1/teams/{id}/draft-ready": {
       "put": {
-        "description": "Só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa na hora marcada ou quando o comissário manda, com ou sem todos prontos. Só antes do início. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.",
+        "description": "Antes do início, só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa quando o comissário manda, com ou sem todos prontos. Na pausa entre rodadas (pauseReason round_break) também vale: quando todos os times com dono fora do modo automático estão prontos, a próxima rodada começa sozinha (draft_resumed com by all_ready); o pronto zera a cada pausa. Fora disso, 409 DRAFT_ALREADY_STARTED. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.",
         "operationId": "DraftTeamsController_setReady",
         "parameters": [
           {
@@ -2790,9 +2790,155 @@
         ]
       }
     },
+    "/v1/market": {
+      "get": {
+        "description": "Se a free agency e o aceite de trocas estão liberados agora (vale para todas as ligas), por quê, e o modo global escolhido pelo admin. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas.",
+        "operationId": "FreeAgencyController_marketState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeAgencyWindowDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga ou time não existe, ou o usuário não é membro da liga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEASON_NOT_SYNCED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Estado do mercado",
+        "tags": [
+          "free-agency"
+        ]
+      }
+    },
+    "/v1/admin/market": {
+      "put": {
+        "description": "Só para os admins da plataforma (ADMIN_USER_IDS). auto (padrão) segue o calendário. open abre sem esperar o horário fixo depois do fechamento da rodada. closed fecha contratações, dispensas e aceites de troca em todas as ligas até o admin mudar (propor troca continua liberado). Em qualquer modo, o mercado fecha enquanto a rodada está em andamento, e a escalação sempre trava antes do primeiro jogo. Realtime: market_changed no canal league:{league_id} de cada liga em andamento. Quando o mercado efetivamente abre ou fecha, os donos de time recebem notificação.",
+        "operationId": "FreeAgencyController_setMarket",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketModeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeAgencyWindowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Liga ou time não existe, ou o usuário não é membro da liga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEASON_NOT_SYNCED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin abre ou fecha o mercado de todas as ligas",
+        "tags": [
+          "free-agency"
+        ]
+      }
+    },
     "/v1/leagues/{id}/free-agents": {
       "get": {
-        "description": "Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
+        "description": "Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
         "operationId": "FreeAgencyController_freeAgents",
         "parameters": [
           {
@@ -2910,7 +3056,7 @@
     },
     "/v1/teams/{id}/free-agency": {
       "post": {
-        "description": "Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
+        "description": "Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
         "operationId": "FreeAgencyController_sign",
         "parameters": [
           {
@@ -3007,7 +3153,7 @@
     },
     "/v1/teams/{id}/drops": {
       "post": {
-        "description": "O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
+        "description": "O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.",
         "operationId": "FreeAgencyController_drop",
         "parameters": [
           {
@@ -4862,6 +5008,10 @@
           "profile": {
             "$ref": "#/components/schemas/ProfileDto"
           },
+          "isAdmin": {
+            "type": "boolean",
+            "description": "Admin da plataforma (ADMIN_USER_IDS): abre e fecha o mercado de todas as ligas"
+          },
           "leagues": {
             "type": "array",
             "items": {
@@ -4871,6 +5021,7 @@
         },
         "required": [
           "profile",
+          "isAdmin",
           "leagues"
         ]
       },
@@ -4996,6 +5147,11 @@
             "maximum": 18,
             "default": 18,
             "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
+          },
+          "draftRoundBreak": {
+            "type": "boolean",
+            "default": true,
+            "description": "Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft."
           }
         },
         "required": [
@@ -5045,6 +5201,10 @@
             "type": "number",
             "example": 7,
             "description": "Reservas: rosterSize - 11"
+          },
+          "draftRoundBreak": {
+            "type": "boolean",
+            "description": "Pausa no fim de cada rodada do draft"
           }
         },
         "required": [
@@ -5055,7 +5215,8 @@
           "playoffFormat",
           "pickSeconds",
           "rosterSize",
-          "benchSize"
+          "benchSize",
+          "draftRoundBreak"
         ]
       },
       "TeamDto": {
@@ -5257,6 +5418,11 @@
             "minimum": 15,
             "maximum": 18,
             "description": "Jogadores no elenco: 11 titulares + 4 a 7 reservas. É o número de escolhas de cada time no draft e o teto do elenco na free agency (contratações sem limite por rodada). Só muda antes do draft."
+          },
+          "draftRoundBreak": {
+            "type": "boolean",
+            "default": true,
+            "description": "Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft."
           }
         }
       },
@@ -5444,13 +5610,20 @@
             "format": "date-time",
             "nullable": true,
             "description": "Hora do servidor em que a vez expira; nulo com o draft pausado. Corrija pelo serverNow."
+          },
+          "clockStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Quando o cronômetro da vez começa. Até lá a sala anuncia a escolha anterior (cerca de 3 s); o time na vez já pode escolher. Nulo com o draft pausado."
           }
         },
         "required": [
           "pickNo",
           "round",
           "teamId",
-          "deadline"
+          "deadline",
+          "clockStartsAt"
         ]
       },
       "DraftOrderItemDto": {
@@ -5674,6 +5847,20 @@
             "nullable": true,
             "description": "Tempo que sobrava na vez quando o draft foi pausado"
           },
+          "pauseReason": {
+            "type": "string",
+            "enum": [
+              "commissioner",
+              "no_players",
+              "round_break"
+            ],
+            "nullable": true,
+            "description": "Motivo da pausa: commissioner (pausou), no_players (sem jogador para a escolha automática) ou round_break (fim de rodada: a próxima começa quando o comissário retoma ou quando todos os times com dono marcam pronto em PUT teams/:id/draft-ready). Nulo fora da pausa."
+          },
+          "roundBreak": {
+            "type": "boolean",
+            "description": "A liga pausa o draft no fim de cada rodada (configuração draftRoundBreak)"
+          },
           "serverNow": {
             "type": "string",
             "format": "date-time",
@@ -5718,6 +5905,8 @@
           "totalPicks",
           "currentPick",
           "pausedRemainingMs",
+          "pauseReason",
+          "roundBreak",
           "serverNow",
           "orderDrawnAt",
           "order",
@@ -6668,12 +6857,22 @@
           "reason": {
             "type": "string",
             "enum": [
+              "ADMIN_CLOSED",
               "ROUND_IN_PROGRESS",
               "NOT_OPEN_YET",
               "NO_OPEN_ROUND"
             ],
             "nullable": true,
             "description": "Por que está fechada"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "open",
+              "closed"
+            ],
+            "description": "Modo global escolhido pelo admin: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar"
           },
           "opensAt": {
             "type": "string",
@@ -6695,9 +6894,26 @@
         "required": [
           "open",
           "reason",
+          "mode",
           "opensAt",
           "closesAt",
           "serverNow"
+        ]
+      },
+      "MarketModeDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "open",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "mode"
         ]
       },
       "FreeAgentDto": {
@@ -8151,7 +8367,8 @@
           "draft_started",
           "team_joined",
           "team_removed",
-          "league_deleted"
+          "league_deleted",
+          "market_changed"
         ]
       },
       "NotificationDto": {

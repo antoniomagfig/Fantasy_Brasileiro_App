@@ -1,9 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 import {
   canHaveQuarters,
@@ -33,6 +34,7 @@ type Props = {
 
 /** Opções do comissário: times, elenco, tempo por escolha, mata-mata e rodada de início. */
 export function LeagueSettingsForm({ value, onChange, nextRound, minSize, disabled }: Props) {
+  const theme = useTheme();
   const set = (patch: Partial<LeagueSettingsInput>) =>
     onChange(normalizeSettings({ ...value, ...patch }));
   const quartersOk = canHaveQuarters(value.size);
@@ -71,6 +73,24 @@ export function LeagueSettingsForm({ value, onChange, nextRound, minSize, disabl
         disabled={disabled}
         onChange={(pickSeconds) => set({ pickSeconds })}
       />
+
+      <View style={styles.switchRow}>
+        <View style={styles.flex}>
+          <ThemedText type="smallBold">Pausa entre rodadas do draft</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            No fim de cada rodada o draft para. A próxima começa quando você mandar ou quando todos
+            marcarem que estão prontos.
+          </ThemedText>
+        </View>
+        <Switch
+          value={value.draftRoundBreak}
+          disabled={disabled}
+          onValueChange={(draftRoundBreak) => set({ draftRoundBreak })}
+          accessibilityLabel="Pausa entre rodadas do draft"
+          trackColor={{ true: theme.primary, false: theme.border }}
+          thumbColor={theme.background}
+        />
+      </View>
 
       <View style={styles.group}>
         <ThemedText type="smallBold">Mata-mata</ThemedText>
@@ -118,4 +138,6 @@ const styles = StyleSheet.create({
   form: { gap: Spacing.three },
   group: { gap: Spacing.one },
   chips: { flexDirection: 'row', gap: Spacing.two },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  flex: { flex: 1 },
 });

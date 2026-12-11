@@ -228,6 +228,8 @@ export interface MyLeagueDto {
 
 export interface MeDto {
   profile: ProfileDto;
+  /** Admin da plataforma (ADMIN_USER_IDS): abre e fecha o mercado de todas as ligas */
+  isAdmin: boolean;
   leagues: MyLeagueDto[];
 }
 
@@ -325,6 +327,8 @@ export interface CreateLeagueDto {
    * @maximum 18
    */
   rosterSize?: number;
+  /** Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft. */
+  draftRoundBreak?: boolean;
 }
 
 export type LeagueSettingsDtoPlayoffFormat =
@@ -352,6 +356,8 @@ export interface LeagueSettingsDto {
   rosterSize: number;
   /** Reservas: rosterSize - 11 */
   benchSize: number;
+  /** Pausa no fim de cada rodada do draft */
+  draftRoundBreak: boolean;
 }
 
 export interface TeamDto {
@@ -461,6 +467,8 @@ export interface UpdateLeagueDto {
    * @maximum 18
    */
   rosterSize?: number;
+  /** Pausa no fim de cada rodada do draft: a próxima começa quando o comissário retoma ou quando todos marcam pronto. Pode mudar até no meio do draft. */
+  draftRoundBreak?: boolean;
 }
 
 export interface DeleteLeagueDto {
@@ -557,6 +565,11 @@ export interface CurrentPickDto {
    * @nullable
    */
   deadline: string | null;
+  /**
+   * Quando o cronômetro da vez começa. Até lá a sala anuncia a escolha anterior (cerca de 3 s); o time na vez já pode escolher. Nulo com o draft pausado.
+   * @nullable
+   */
+  clockStartsAt: string | null;
 }
 
 export interface DraftOrderItemDto {
@@ -638,6 +651,19 @@ export const DraftStateDtoStatus = {
   done: 'done',
 } as const;
 
+/**
+ * Motivo da pausa: commissioner (pausou), no_players (sem jogador para a escolha automática) ou round_break (fim de rodada: a próxima começa quando o comissário retoma ou quando todos os times com dono marcam pronto em PUT teams/:id/draft-ready). Nulo fora da pausa.
+ * @nullable
+ */
+export type DraftStateDtoPauseReason =
+  (typeof DraftStateDtoPauseReason)[keyof typeof DraftStateDtoPauseReason] | null;
+
+export const DraftStateDtoPauseReason = {
+  commissioner: 'commissioner',
+  no_players: 'no_players',
+  round_break: 'round_break',
+} as const;
+
 export interface DraftStateDto {
   leagueId: string;
   /** not_scheduled: sem horário marcado (mesmo com a ordem sorteada ou times prontos); scheduled: horário marcado, esperando o comissário começar; live; paused; done */
@@ -669,6 +695,13 @@ export interface DraftStateDto {
    * @nullable
    */
   pausedRemainingMs: number | null;
+  /**
+   * Motivo da pausa: commissioner (pausou), no_players (sem jogador para a escolha automática) ou round_break (fim de rodada: a próxima começa quando o comissário retoma ou quando todos os times com dono marcam pronto em PUT teams/:id/draft-ready). Nulo fora da pausa.
+   * @nullable
+   */
+  pauseReason: DraftStateDtoPauseReason;
+  /** A liga pausa o draft no fim de cada rodada (configuração draftRoundBreak) */
+  roundBreak: boolean;
   /** Relógio do servidor, para o app corrigir o cronômetro */
   serverNow: string;
   /**
@@ -1194,9 +1227,22 @@ export type FreeAgencyWindowDtoReason =
   (typeof FreeAgencyWindowDtoReason)[keyof typeof FreeAgencyWindowDtoReason] | null;
 
 export const FreeAgencyWindowDtoReason = {
+  ADMIN_CLOSED: 'ADMIN_CLOSED',
   ROUND_IN_PROGRESS: 'ROUND_IN_PROGRESS',
   NOT_OPEN_YET: 'NOT_OPEN_YET',
   NO_OPEN_ROUND: 'NO_OPEN_ROUND',
+} as const;
+
+/**
+ * Modo global escolhido pelo admin: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar
+ */
+export type FreeAgencyWindowDtoMode =
+  (typeof FreeAgencyWindowDtoMode)[keyof typeof FreeAgencyWindowDtoMode];
+
+export const FreeAgencyWindowDtoMode = {
+  auto: 'auto',
+  open: 'open',
+  closed: 'closed',
 } as const;
 
 export interface FreeAgencyWindowDto {
@@ -1207,6 +1253,8 @@ export interface FreeAgencyWindowDto {
    * @nullable
    */
   reason: FreeAgencyWindowDtoReason;
+  /** Modo global escolhido pelo admin: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar */
+  mode: FreeAgencyWindowDtoMode;
   /**
    * Abertura no horário fixo depois do fechamento da rodada
    * @nullable
@@ -1218,6 +1266,18 @@ export interface FreeAgencyWindowDto {
    */
   closesAt: string | null;
   serverNow: string;
+}
+
+export type MarketModeDtoMode = (typeof MarketModeDtoMode)[keyof typeof MarketModeDtoMode];
+
+export const MarketModeDtoMode = {
+  auto: 'auto',
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+export interface MarketModeDto {
+  mode: MarketModeDtoMode;
 }
 
 export type FreeAgentDtoPosition = (typeof FreeAgentDtoPosition)[keyof typeof FreeAgentDtoPosition];
@@ -1842,6 +1902,7 @@ export const NotificationKind = {
   team_joined: 'team_joined',
   team_removed: 'team_removed',
   league_deleted: 'league_deleted',
+  market_changed: 'market_changed',
 } as const;
 
 export interface NotificationDto {
@@ -2273,7 +2334,7 @@ export const teamsRename = (
 };
 
 /**
- * Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
+ * Ordem sorteada (já aparece antes do início, assim que houver sorteio), escolha da vez com o prazo (hora do servidor), serverNow para corrigir o cronômetro e todas as escolhas feitas. Antes de marcar, status = not_scheduled. Eventos no canal privado do Supabase Realtime `draft:{league_id}` (broadcast; só membros da liga escutam): draft_order_drawn, draft_scheduled, draft_ready_changed, draft_started, pick_made, auto_draft_changed, draft_paused, draft_resumed, draft_finished. Todo evento leva leagueId, version (sobe a cada mudança), status, serverNow e currentPick. Depois de cada escolha, currentPick.clockStartsAt fica uns 3 s à frente (anúncio de quem foi escolhido) e deadline já inclui esse tempo. Com roundBreak, a última escolha de cada rodada vem seguida de draft_paused {reason: round_break, finishedRound, nextRound}. O app ignora evento com version menor que a que já tem e refaz o GET quando a version pula.
  * @summary Estado do draft
  */
 export const draftState = (
@@ -2357,7 +2418,7 @@ export const draftPause = (
 };
 
 /**
- * A vez volta com o tempo que sobrava, no mínimo 5 s.
+ * A vez volta com o tempo que sobrava, no mínimo 5 s. Na pausa entre rodadas, começa a próxima rodada com o tempo inteiro.
  * @summary Comissário retoma o draft
  */
 export const draftResume = (
@@ -2399,7 +2460,7 @@ export const draftReplaceQueue = (
 };
 
 /**
- * Só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa na hora marcada ou quando o comissário manda, com ou sem todos prontos. Só antes do início. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.
+ * Antes do início, só informativo: o comissário vê quem está pronto em teams[] do estado do draft, mas o draft começa quando o comissário manda, com ou sem todos prontos. Na pausa entre rodadas (pauseReason round_break) também vale: quando todos os times com dono fora do modo automático estão prontos, a próxima rodada começa sozinha (draft_resumed com by all_ready); o pronto zera a cada pausa. Fora disso, 409 DRAFT_ALREADY_STARTED. A sala recebe draft_ready_changed {teamId, ready, readyAt}. Quem está online fica no app, com Presence do Supabase Realtime no canal draft:{league_id}.
  * @summary "Estou pronto" na sala de espera do draft (só o dono)
  */
 export const draftSetReady = (
@@ -2587,7 +2648,36 @@ export const internalAdvance = (
 };
 
 /**
- * Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * Se a free agency e o aceite de trocas estão liberados agora (vale para todas as ligas), por quê, e o modo global escolhido pelo admin. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas.
+ * @summary Estado do mercado
+ */
+export const freeAgencyMarketState = (
+  options?: SecondParameter<typeof request<FreeAgencyWindowDto>>,
+) => {
+  return request<FreeAgencyWindowDto>({ url: `/v1/market`, method: 'GET' }, options);
+};
+
+/**
+ * Só para os admins da plataforma (ADMIN_USER_IDS). auto (padrão) segue o calendário. open abre sem esperar o horário fixo depois do fechamento da rodada. closed fecha contratações, dispensas e aceites de troca em todas as ligas até o admin mudar (propor troca continua liberado). Em qualquer modo, o mercado fecha enquanto a rodada está em andamento, e a escalação sempre trava antes do primeiro jogo. Realtime: market_changed no canal league:{league_id} de cada liga em andamento. Quando o mercado efetivamente abre ou fecha, os donos de time recebem notificação.
+ * @summary Admin abre ou fecha o mercado de todas as ligas
+ */
+export const freeAgencySetMarket = (
+  marketModeDto: BodyType<MarketModeDto>,
+  options?: SecondParameter<typeof request<FreeAgencyWindowDto>>,
+) => {
+  return request<FreeAgencyWindowDto>(
+    {
+      url: `/v1/admin/market`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: marketModeDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
  * @summary Free agents da liga e estado da janela
  */
 export const freeAgencyFreeAgents = (
@@ -2602,7 +2692,7 @@ export const freeAgencyFreeAgents = (
 };
 
 /**
- * Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
  * @summary Contrata um free agent (com dispensa opcional)
  */
 export const freeAgencySign = (
@@ -2622,7 +2712,7 @@ export const freeAgencySign = (
 };
 
 /**
- * O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
  * @summary Dispensa um jogador sem contratar
  */
 export const freeAgencyDrop = (
@@ -2927,6 +3017,12 @@ export type InternalTickResult = NonNullable<Awaited<ReturnType<typeof internalT
 export type InternalRecomputeResult = NonNullable<Awaited<ReturnType<typeof internalRecompute>>>;
 export type InternalResetResult = NonNullable<Awaited<ReturnType<typeof internalReset>>>;
 export type InternalAdvanceResult = NonNullable<Awaited<ReturnType<typeof internalAdvance>>>;
+export type FreeAgencyMarketStateResult = NonNullable<
+  Awaited<ReturnType<typeof freeAgencyMarketState>>
+>;
+export type FreeAgencySetMarketResult = NonNullable<
+  Awaited<ReturnType<typeof freeAgencySetMarket>>
+>;
 export type FreeAgencyFreeAgentsResult = NonNullable<
   Awaited<ReturnType<typeof freeAgencyFreeAgents>>
 >;

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/api/client';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Spacing } from '@/constants/theme';
 
 import { TeamRoundView } from './components/team-round-view';
@@ -34,7 +35,7 @@ export function MatchupDetail({
     if (result.error) {
       return <EmptyState title="Confronto" description={result.error.message} />;
     }
-    return <ActivityIndicator />;
+    return <Loading variant="card" />;
   }
 
   const { matchup, home, away } = result.data;

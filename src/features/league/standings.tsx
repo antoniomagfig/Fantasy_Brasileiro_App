@@ -1,9 +1,10 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { StandingDto } from '@/api/generated';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -34,7 +35,7 @@ export function Standings({
     if (result.error) {
       return <EmptyState title="Classificação" description={result.error.message} />;
     }
-    return <ActivityIndicator />;
+    return <Loading rows={6} />;
   }
   if (result.data.length === 0) {
     return (

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { BrasileiraoMatchDto, ClubStandingDto, TopPlayerDto } from '@/api/generated';
@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ChevronIcons, IconButton } from '@/components/icon-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { formatPoints } from '@/features/league/components/player-badge';
 import { formatKickoff } from '@/features/league/format';
@@ -56,7 +57,7 @@ function RoundView() {
         <Button title="Tentar de novo" onPress={() => void round.refresh()} />
       </View>
     ) : (
-      <ActivityIndicator />
+      <Loading rows={5} />
     );
   }
 
@@ -217,7 +218,7 @@ function ClubTable() {
         <Button title="Tentar de novo" onPress={() => void result.refresh()} />
       </View>
     ) : (
-      <ActivityIndicator />
+      <Loading rows={8} />
     );
   }
   const rows = result.data.table;
