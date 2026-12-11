@@ -33,7 +33,7 @@ export function PickFeed({ picks, order, myTeamId }: PickFeedProps) {
           <ThemedText type="code" themeColor="textSecondary" style={styles.label}>
             {pickLabel(p.pickNo, order.length || 1)}
           </ThemedText>
-          <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={24} />
+          <ClubBadge shortName={p.clubShortName} size={24} />
           <View style={styles.flex}>
             <ThemedText>
               {p.playerName}{' '}

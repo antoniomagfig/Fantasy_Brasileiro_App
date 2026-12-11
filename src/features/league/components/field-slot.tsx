@@ -7,13 +7,10 @@ import { fontFamilyFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { STATUS_LABELS } from './player-badge';
+import { SubArrow } from './sub-arrow';
 
 type FieldSlotProps = {
-  player:
-    | (Pick<LineupPlayerDto, 'name' | 'clubShortName' | 'status'> & {
-        clubBadgeUrl?: string | null;
-      })
-    | null;
+  player: Pick<LineupPlayerDto, 'name' | 'clubShortName' | 'status'> | null;
   position: string;
   /** Segunda linha (clube, pontos...). */
   caption?: string;
@@ -24,6 +21,8 @@ type FieldSlotProps = {
   target?: boolean;
   /** Não conta (titular substituído, por exemplo). */
   faded?: boolean;
+  /** Reserva que entrou na substituição automática: seta verde de quem veio do banco. */
+  subbedIn?: boolean;
   /** Mostra o status atual (dúvida, contundido...). Desligado na pontuação de rodada passada. */
   showStatus?: boolean;
   onPress?: () => void;
@@ -38,6 +37,7 @@ export function FieldSlot({
   selected,
   target,
   faded,
+  subbedIn,
   showStatus = true,
   onPress,
 }: FieldSlotProps) {
@@ -56,7 +56,12 @@ export function FieldSlot({
         <Jersey label={badge ?? position} selected={selected} target={target} empty={!player} />
         {player ? (
           <View style={styles.crest}>
-            <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={18} />
+            <ClubBadge shortName={player.clubShortName} size={18} />
+          </View>
+        ) : null}
+        {subbedIn ? (
+          <View style={styles.subArrow}>
+            <SubArrow direction="in" size={16} />
           </View>
         ) : null}
         {status ? (
@@ -90,6 +95,7 @@ const styles = StyleSheet.create({
   slot: { alignItems: 'center', flex: 1, minWidth: 0, maxWidth: 88, gap: 3 },
   dim: { opacity: 0.55 },
   crest: { position: 'absolute', bottom: -4, left: -6 },
+  subArrow: { position: 'absolute', top: -4, right: -6 },
   dot: {
     position: 'absolute',
     top: -2,

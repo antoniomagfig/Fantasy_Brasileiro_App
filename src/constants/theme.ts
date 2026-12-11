@@ -27,6 +27,8 @@ const Night = {
   /** Ouro mais claro, para avisos e o que está pendente. */
   accent: '#FFD866',
   danger: '#FF5C6C',
+  /** Seta verde de quem entrou na substituição (a de quem saiu usa danger). */
+  success: '#2FD27A',
   onDanger: '#1A0509',
   /** Pódio do mata-mata e da tabela. */
   gold: '#F2C230',

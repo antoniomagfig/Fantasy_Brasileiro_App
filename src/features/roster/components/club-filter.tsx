@@ -36,7 +36,7 @@ export function ClubFilter({
           },
           pressed && styles.pressed,
         ]}>
-        {club ? <ClubBadge url={club.badgeUrl} shortName={club.shortName} size={20} /> : null}
+        {club ? <ClubBadge shortName={club.shortName} size={20} /> : null}
         <ThemedText type="smallBold">{label}</ThemedText>
       </Pressable>
     );
