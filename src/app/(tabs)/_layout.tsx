@@ -3,8 +3,8 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 
 import { NotificationBell } from '@/components/notification-bell';
-import { MarketBadge } from '@/features/market/market-badge';
 import { useTheme } from '@/hooks/use-theme';
+import { MarketBadge } from '@/features/market/market-badge';
 
 function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorValue }) {
   return <SymbolView name={name} tintColor={color} size={24} />;
@@ -21,8 +21,9 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
-        // Selo do mercado e sino em todas as abas: os dois valem para todas as
-        // ligas, e o menu continua com três abas (Ligas, Tabela, Perfil).
+        // Sino em todas as abas: as notificações são de todas as ligas, e o
+        // menu continua com três abas (Ligas, Tabela, Perfil).
+        // O selo do mercado também vale para todas as ligas.
         headerRight: () => (
           <View style={styles.headerRight}>
             <MarketBadge />
