@@ -12,13 +12,14 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
+import { AdminMarketCard } from '@/features/admin/market-card';
 import { useApi } from '@/features/league/use-api';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/providers/auth-provider';
 
 const MIN_PASSWORD = 6;
 
-/** Perfil: nome, nome do time padrão, senha, times e sair. */
+/** Perfil: nome, nome do time padrão, senha, times, admin e sair. */
 export function Account() {
   const theme = useTheme();
   const { session, devMode, signOut } = useAuth();
@@ -91,6 +92,8 @@ export function Account() {
           </Pressable>
         ))}
       </ThemedView>
+
+      {me.data.isAdmin ? <AdminMarketCard /> : null}
 
       <Button
         title="Sair da conta"

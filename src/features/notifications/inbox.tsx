@@ -26,6 +26,7 @@ const ICONS: Record<NotificationKind, Icon> = {
   team_joined: { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' },
   team_removed: { ios: 'person.badge.minus', android: 'person_remove', web: 'person_remove' },
   league_deleted: { ios: 'trash', android: 'delete', web: 'delete' },
+  market_changed: { ios: 'cart', android: 'storefront', web: 'storefront' },
 };
 
 /** Texto do botão que leva à tela certa da liga. */
@@ -40,6 +41,7 @@ const ACTIONS: Record<NotificationKind, string> = {
   team_joined: 'Ver liga',
   team_removed: 'Ver liga',
   league_deleted: 'Ver liga',
+  market_changed: 'Ver mercado',
 };
 
 /** "agora", "há 5 min", "há 3 h", "ontem", "há 4 dias", depois a data. */
