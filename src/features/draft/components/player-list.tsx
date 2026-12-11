@@ -243,7 +243,7 @@ export function PlayerList({
                 <ThemedView type="backgroundElement" style={styles.pos}>
                   <ThemedText type="smallBold">{item.position}</ThemedText>
                 </ThemedView>
-                <ClubBadge url={item.clubBadgeUrl} shortName={item.clubShortName} size={28} />
+                <ClubBadge shortName={item.clubShortName} size={28} />
                 <View style={styles.flex}>
                   <ThemedText style={blocked && { color: theme.textSecondary }}>
                     {item.name}

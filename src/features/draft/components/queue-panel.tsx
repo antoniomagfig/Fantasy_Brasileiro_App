@@ -77,7 +77,7 @@ export function QueuePanel({
           <ThemedText type="code" themeColor="textSecondary" style={styles.rank}>
             {i + 1}
           </ThemedText>
-          <ClubBadge url={item.clubBadgeUrl} shortName={item.clubShortName} size={24} />
+          <ClubBadge shortName={item.clubShortName} size={24} />
           <View style={styles.flex}>
             <ThemedText type="smallBold">{item.name}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">

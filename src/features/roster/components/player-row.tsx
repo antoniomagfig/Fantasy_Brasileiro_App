@@ -50,7 +50,7 @@ export function PlayerRow({
       <ThemedView type="backgroundElement" style={styles.pos}>
         <ThemedText type="smallBold">{player.position}</ThemedText>
       </ThemedView>
-      <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={26} />
+      <ClubBadge shortName={player.clubShortName} size={26} />
       <View style={styles.flex}>
         <ThemedText numberOfLines={1} style={dimmed && { color: theme.textSecondary }}>
           {player.name}

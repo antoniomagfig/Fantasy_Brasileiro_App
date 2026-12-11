@@ -336,7 +336,7 @@ function BenchRow({
       <View style={[styles.posBadge, { backgroundColor: theme.backgroundSelected }]}>
         <ThemedText type="label">{player.position}</ThemedText>
       </View>
-      <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={24} />
+      <ClubBadge shortName={player.clubShortName} size={24} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {player.name}

@@ -139,7 +139,7 @@ function MatchRow({ match: m, first }: { match: BrasileiraoMatchDto; first: bool
       <View style={styles.matchLine}>
         <View style={[styles.side, styles.sideHome]}>
           <ThemedText type="label">{m.homeShortName}</ThemedText>
-          <ClubBadge url={m.homeBadgeUrl} shortName={m.homeShortName} size={24} />
+          <ClubBadge shortName={m.homeShortName} size={24} />
         </View>
         <View
           style={[
@@ -153,7 +153,7 @@ function MatchRow({ match: m, first }: { match: BrasileiraoMatchDto; first: bool
           </ThemedText>
         </View>
         <View style={styles.side}>
-          <ClubBadge url={m.awayBadgeUrl} shortName={m.awayShortName} size={24} />
+          <ClubBadge shortName={m.awayShortName} size={24} />
           <ThemedText type="label">{m.awayShortName}</ThemedText>
         </View>
       </View>
@@ -190,7 +190,7 @@ function TopPlayerRow({
       <ThemedText type="label" themeColor="textSecondary" style={styles.rank}>
         {rank}
       </ThemedText>
-      <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={24} />
+      <ClubBadge shortName={p.clubShortName} size={24} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {p.name}
@@ -276,7 +276,7 @@ function ClubRow({ row, header }: { row?: ClubStandingDto; header?: boolean }) {
     <View style={[styles.row, header && { borderBottomColor: theme.border, borderBottomWidth: 1 }]}>
       {cell(header ? '#' : (row?.position ?? ''), styles.pos, !header)}
       <View style={[styles.club, styles.clubCell]}>
-        {header ? null : <ClubBadge url={row?.badgeUrl} shortName={row?.shortName} size={20} />}
+        {header ? null : <ClubBadge shortName={row?.shortName} size={20} />}
         {cell(header ? 'Clube' : (row?.shortName ?? ''), styles.flex, !header)}
       </View>
       {cell(header ? 'Pts' : (row?.points ?? 0), styles.num, !header)}

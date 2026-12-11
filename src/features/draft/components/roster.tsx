@@ -65,7 +65,7 @@ export function Roster({ title, picks, rosterSize, teamCount, allowed }: RosterP
             ) : (
               mine.map((p) => (
                 <View key={p.pickNo} style={styles.player}>
-                  <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={20} />
+                  <ClubBadge shortName={p.clubShortName} size={20} />
                   <ThemedText style={styles.flex}>{p.playerName}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {p.clubShortName ?? ''} · {pickLabel(p.pickNo, teamCount)}

@@ -73,7 +73,7 @@ export function PlayerDetail({ playerId, leagueId }: { playerId: string; leagueI
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       <View style={styles.header}>
-        <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={48} />
+        <ClubBadge shortName={player.clubShortName} size={48} />
         <View style={styles.flex}>
           <ThemedText type="subtitle">{player.name}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -106,7 +106,7 @@ export function PlayerDetail({ playerId, leagueId }: { playerId: string; leagueI
               <ThemedText type="small" style={styles.roundNo}>
                 {r.round}ª
               </ThemedText>
-              <ClubBadge url={r.opponentBadgeUrl} shortName={r.opponentShortName} size={20} />
+              <ClubBadge shortName={r.opponentShortName} size={20} />
               <ThemedText type="small" style={styles.flex}>
                 {matchLabel(r)}
               </ThemedText>
@@ -189,7 +189,7 @@ function RoundCard({ round: r }: { round: PlayerRoundDto }) {
         <ThemedText type="smallBold" style={styles.roundNo}>
           {r.round}ª
         </ThemedText>
-        <ClubBadge url={r.opponentBadgeUrl} shortName={r.opponentShortName} size={20} />
+        <ClubBadge shortName={r.opponentShortName} size={20} />
         <ThemedText type="small" style={styles.flex} numberOfLines={1}>
           {matchLabel(r)}
         </ThemedText>

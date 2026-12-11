@@ -12,22 +12,35 @@ import { useTheme } from '@/hooks/use-theme';
 import { FieldSlot } from './field-slot';
 import { Pitch } from './pitch';
 import { formatPoints } from './player-badge';
+import { SubArrow } from './sub-arrow';
 
 /**
  * Pontuação de um time numa rodada: total, titulares no campo com os
- * pontos e o banco. Quem entrou e quem saiu nas substituições automáticas
- * aparece marcado.
+ * pontos e o banco. Na substituição automática o reserva que entrou aparece
+ * no campo com seta verde e o titular que saiu fica no banco com seta vermelha.
  */
 export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; leagueId?: string }) {
   const theme = useTheme();
   // Toque no jogador abre a ficha dele (com a pontuação da liga).
   const open = leagueId ? (playerId: string) => openPlayer(playerId, leagueId) : undefined;
-  const starters = round.players.filter((p) => p.role === 'starter');
-  const bench = round.players
-    .filter((p) => p.role === 'bench')
-    .sort((a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position));
   const byId = new Map(round.players.map((p) => [p.playerId, p]));
-  const subbedOut = new Set(round.subs.map((s) => s.out));
+  // Substituição automática: o reserva que entrou vai para o campo no lugar
+  // do titular, e o titular desce para o banco marcado como substituído.
+  const inFor = new Map(round.subs.map((s) => [s.out, s.in]));
+  const cameIn = new Set(round.subs.map((s) => s.in));
+  const starters = round.players
+    .filter((p) => p.role === 'starter')
+    .map((p) => {
+      const sub = inFor.get(p.playerId);
+      return (sub && byId.get(sub)) || p;
+    });
+  const bench = round.players
+    .filter((p) => (p.role === 'bench' ? !cameIn.has(p.playerId) : inFor.has(p.playerId)))
+    .sort(
+      (a, b) =>
+        Number(!inFor.has(a.playerId)) - Number(!inFor.has(b.playerId)) ||
+        POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position),
+    );
 
   return (
     <View style={styles.gap}>
@@ -55,8 +68,8 @@ export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; league
             badge={player ? formatPoints(player.points) : undefined}
             caption={
               player
-                ? subbedOut.has(player.playerId)
-                  ? 'substituído'
+                ? cameIn.has(player.playerId)
+                  ? 'veio do banco'
                   : !player.played
                     ? round.status === 'final'
                       ? 'não jogou'
@@ -65,6 +78,7 @@ export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; league
                 : undefined
             }
             faded={Boolean(player && !player.counts)}
+            subbedIn={Boolean(player && cameIn.has(player.playerId))}
             showStatus={false}
             onPress={player && open ? () => open(player.playerId) : undefined}
           />
@@ -84,7 +98,10 @@ export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; league
             <PlayerLine
               key={p.playerId}
               player={p}
-              replaced={p.subbedInFor ? byId.get(p.subbedInFor)?.name : undefined}
+              replacedBy={(() => {
+                const id = inFor.get(p.playerId);
+                return id ? (byId.get(id)?.name ?? '') : undefined;
+              })()}
               onPress={open ? () => open(p.playerId) : undefined}
             />
           ))
@@ -104,16 +121,20 @@ export function openPlayer(playerId: string, leagueId?: string) {
 
 function PlayerLine({
   player,
-  replaced,
+  replacedBy,
   onPress,
 }: {
   player: RoundPlayerDto;
-  replaced?: string;
+  /** Titular substituído: nome do reserva que entrou no lugar dele. */
+  replacedBy?: string;
   onPress?: () => void;
 }) {
   const theme = useTheme();
-  const note = replaced
-    ? `entrou no lugar de ${replaced}`
+  const subbedOut = replacedBy !== undefined;
+  const note = subbedOut
+    ? replacedBy
+      ? `saiu para ${replacedBy} entrar`
+      : null
     : player.played
       ? null
       : 'não entrou em campo';
@@ -126,16 +147,28 @@ function PlayerLine({
       style={({ pressed }) => pressed && styles.faded}>
       <ThemedView
         type="backgroundElement"
-        style={[styles.line, !player.counts && styles.faded]}
+        style={[
+          styles.line,
+          !player.counts && !subbedOut && styles.faded,
+          subbedOut && { borderLeftWidth: 3, borderLeftColor: theme.danger },
+        ]}
         accessibilityLabel={`${player.name}, ${formatPoints(player.points)} pontos`}>
         <ThemedText type="smallBold" style={styles.pos}>
           {player.position}
         </ThemedText>
-        <ClubBadge url={player.clubBadgeUrl} shortName={player.clubShortName} size={22} />
+        <ClubBadge shortName={player.clubShortName} size={22} />
         <View style={styles.flex}>
-          <ThemedText type="smallBold" numberOfLines={1}>
-            {player.name}
-          </ThemedText>
+          <View style={styles.nameRow}>
+            {subbedOut ? <SubArrow direction="out" size={14} /> : null}
+            <ThemedText type="smallBold" numberOfLines={1} style={styles.shrink}>
+              {player.name}
+            </ThemedText>
+            {subbedOut ? (
+              <ThemedText type="small" style={{ color: theme.danger }}>
+                Substituído
+              </ThemedText>
+            ) : null}
+          </View>
           <ThemedText type="small" themeColor="textSecondary">
             {player.clubShortName ?? ''}
             {note ? ` · ${note}` : ''}
@@ -172,5 +205,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
   },
   pos: { width: 32 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  shrink: { flexShrink: 1 },
   faded: { opacity: 0.6 },
 });

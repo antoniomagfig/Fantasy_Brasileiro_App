@@ -86,7 +86,7 @@ export function PickAnnouncement({ pick, teamName, isMine, teamCount }: PickAnno
           {shown.isMine ? 'Você escolheu' : `${shown.teamName ?? 'Um time'} escolheu`}
         </ThemedText>
         <View style={styles.player}>
-          <ClubBadge url={p.clubBadgeUrl} shortName={p.clubShortName} size={36} />
+          <ClubBadge shortName={p.clubShortName} size={36} />
           <View style={styles.flex}>
             <ThemedText type="subtitle" numberOfLines={1}>
               {p.playerName}
