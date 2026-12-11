@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { selection } from '@/lib/haptics';
 
 type TabBarProps<T extends string> = {
   tabs: readonly T[];
@@ -41,7 +42,12 @@ export function TabBar<T extends string>({
               key={t}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              onPress={() => onChange(t)}
+              onPress={() => {
+                if (!selected) {
+                  selection();
+                  onChange(t);
+                }
+              }}
               style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
               <ThemedText
                 type="label"

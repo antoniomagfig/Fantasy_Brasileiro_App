@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { selection } from '@/lib/haptics';
 
 import type { RoundOption } from '../rounds';
 
@@ -36,7 +37,12 @@ export function RoundPicker({
                 accessibilityRole="tab"
                 accessibilityLabel={`Rodada ${o.number}${live ? ', ao vivo' : ''}`}
                 accessibilityState={{ selected }}
-                onPress={() => onChange(o.number)}
+                onPress={() => {
+                  if (!selected) {
+                    selection();
+                    onChange(o.number);
+                  }
+                }}
                 style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
                 <ThemedText
                   type="subtitle"
@@ -68,7 +74,7 @@ const styles = StyleSheet.create({
   },
   caption: { paddingBottom: 2 },
   items: { flexDirection: 'row' },
-  item: { minWidth: 40, alignItems: 'center', paddingTop: Spacing.one },
+  item: { minWidth: 44, minHeight: 44, alignItems: 'center', paddingTop: Spacing.one },
   number: { fontVariant: ['tabular-nums'], paddingHorizontal: Spacing.two },
   live: { position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3 },
   underline: { alignSelf: 'stretch', height: 3, marginTop: Spacing.one },

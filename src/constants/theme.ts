@@ -20,7 +20,10 @@ const Night = {
   backgroundElement: '#0F1540',
   /** Superfície selecionada ou em destaque. */
   backgroundSelected: '#18205A',
+  /** Divisórias e bordas decorativas. */
   border: '#26306E',
+  /** Contorno de controle (chip, campo, botão secundário): contraste 3:1 (WCAG AA). */
+  outline: '#5866B0',
   /** Ouro: ação principal, aba ativa, pontos, líder. */
   primary: '#F2C230',
   onPrimary: '#0A0E33',

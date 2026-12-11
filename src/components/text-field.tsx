@@ -22,7 +22,7 @@ export function TextField({ label, style, ...rest }: TextFieldProps) {
           {
             color: theme.text,
             backgroundColor: theme.backgroundElement,
-            borderColor: theme.border,
+            borderColor: theme.outline,
             fontFamily: Fonts.sans,
           },
           style,

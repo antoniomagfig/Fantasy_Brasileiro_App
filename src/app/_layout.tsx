@@ -85,7 +85,14 @@ function RootNavigator() {
   if (loading) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.background },
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontFamily: FontFamilies.display['700'], fontSize: 20 },
+      }}>
       <Stack.Protected guard={signedIn && !recovering}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="liga/nova" options={{ headerShown: true, headerBackTitle: 'Ligas' }} />

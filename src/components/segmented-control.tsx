@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { selection } from '@/lib/haptics';
 
 type SegmentedControlProps<T extends string> = {
   options: readonly { value: NoInfer<T>; label: string }[];
@@ -22,7 +23,7 @@ export function SegmentedControl<T extends string>({
       accessibilityRole="tablist"
       style={[
         styles.track,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        { backgroundColor: theme.backgroundElement, borderColor: theme.outline },
       ]}>
       {options.map((o) => {
         const selected = o.value === value;
@@ -31,7 +32,13 @@ export function SegmentedControl<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(o.value)}
+            hitSlop={{ top: 4, bottom: 4 }}
+            onPress={() => {
+              if (!selected) {
+                selection();
+                onChange(o.value);
+              }
+            }}
             style={({ pressed }) => [
               styles.segment,
               selected && { backgroundColor: theme.backgroundSelected, borderColor: theme.primary },

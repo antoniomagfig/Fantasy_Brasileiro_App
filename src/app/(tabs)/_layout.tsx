@@ -3,6 +3,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
 import { NotificationBell } from '@/components/notification-bell';
+import { FontFamilies } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorValue }) {
@@ -20,6 +21,9 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: FontFamilies.display['700'], fontSize: 22 },
+        tabBarLabelStyle: { fontFamily: FontFamilies.body['600'], fontSize: 11 },
         // Sino em todas as abas: as notificações são de todas as ligas, e o
         // menu continua com três abas (Ligas, Tabela, Perfil).
         headerRight: () => <NotificationBell />,
