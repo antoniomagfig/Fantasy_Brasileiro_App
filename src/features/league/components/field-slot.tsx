@@ -53,7 +53,13 @@ export function FieldSlot({
       onPress={onPress}
       style={({ pressed }) => [styles.slot, (pressed || faded) && styles.dim]}>
       <View>
-        <Jersey label={badge ?? position} selected={selected} target={target} empty={!player} />
+        <Jersey
+          label={badge ?? position}
+          clubShortName={player?.clubShortName}
+          selected={selected}
+          target={target}
+          empty={!player}
+        />
         {player ? (
           <View style={styles.crest}>
             <ClubBadge shortName={player.clubShortName} size={18} />

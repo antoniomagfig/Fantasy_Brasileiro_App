@@ -5,7 +5,6 @@ import type { LineupDto, LineupPlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { EmptyState } from '@/components/empty-state';
-import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
@@ -13,6 +12,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { POSITION_LABELS, POSITIONS } from '@/features/draft/rules';
 import { useTheme } from '@/hooks/use-theme';
 
+import { BenchJersey } from './components/bench-jersey';
 import { FieldSlot } from './components/field-slot';
 import { Pitch } from './components/pitch';
 import { StatusTag } from './components/player-badge';
@@ -333,10 +333,7 @@ function BenchRow({
         target && !selected && styles.dashed,
         pressed && styles.pressed,
       ]}>
-      <View style={[styles.posBadge, { backgroundColor: theme.backgroundSelected }]}>
-        <ThemedText type="label">{player.position}</ThemedText>
-      </View>
-      <ClubBadge shortName={player.clubShortName} size={24} />
+      <BenchJersey position={player.position} clubShortName={player.clubShortName} />
       <View style={styles.flex}>
         <ThemedText type="smallBold" numberOfLines={1}>
           {player.name}
@@ -376,12 +373,5 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
   },
   dashed: { borderStyle: 'dashed' },
-  posBadge: {
-    width: 40,
-    height: 28,
-    borderRadius: Radius.small,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pressed: { opacity: 0.7 },
 });
