@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import { Button } from '@/components/button';
@@ -10,6 +10,7 @@ import { ChevronIcons } from '@/components/icon-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { useApi } from '@/features/league/use-api';
 import { useTheme } from '@/hooks/use-theme';
@@ -40,7 +41,7 @@ export function Account() {
         <Button title="Tentar de novo" onPress={() => void me.refresh()} />
       </View>
     ) : (
-      <ActivityIndicator />
+      <Loading variant="card" />
     );
   }
 

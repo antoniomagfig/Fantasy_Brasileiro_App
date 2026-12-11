@@ -1,20 +1,14 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { NotificationDto, NotificationKind } from '@/api/generated';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { LoadingMore, LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -165,7 +159,7 @@ export function NotificationInbox() {
             <Button title="Tentar de novo" onPress={() => void load()} />
           </View>
         ) : (
-          <ActivityIndicator />
+          <LoadingScreen />
         )}
       </View>
     );
@@ -203,7 +197,7 @@ export function NotificationInbox() {
           description="Propostas de troca, data do draft, sua vez de escolher e lembretes de escalação aparecem aqui."
         />
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : undefined}
+      ListFooterComponent={loadingMore ? <LoadingMore /> : undefined}
       renderItem={({ item }) => <Item item={item} onMarkRead={markRead} onOpen={open} />}
     />
   );
@@ -306,7 +300,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginBottom: Spacing.one,
   },
-  footer: { marginVertical: Spacing.three },
   card: {
     borderRadius: Radius.medium,
     borderWidth: 1,

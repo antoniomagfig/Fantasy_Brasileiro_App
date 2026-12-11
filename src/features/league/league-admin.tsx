@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { LeagueDto, TeamDto } from '@/api/generated';
@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/empty-state';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -34,7 +35,7 @@ export function LeagueAdmin({ leagueId }: { leagueId: string }) {
             <Button title="Tentar de novo" onPress={() => void league.refresh()} />
           </View>
         ) : (
-          <ActivityIndicator />
+          <LoadingScreen />
         )}
       </View>
     );

@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { LineupDto, LineupPlayerDto } from '@/api/generated';
 import { Button } from '@/components/button';
@@ -14,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { POSITION_LABELS, POSITIONS } from '@/features/draft/rules';
 import { useTheme } from '@/hooks/use-theme';
@@ -58,7 +53,7 @@ export function LineupEditor({ teamId }: { teamId: string }) {
   const { server, draft } = lineup;
   const [selected, setSelected] = useState<Selected>(null);
 
-  if (lineup.loading && !server) return <ActivityIndicator style={styles.loading} />;
+  if (lineup.loading && !server) return <Loading variant="card" />;
   if (!server || !draft) {
     return (
       <View style={styles.gap}>
@@ -351,7 +346,6 @@ function BenchRow({
 }
 
 const styles = StyleSheet.create({
-  loading: { marginTop: Spacing.five },
   gap: { gap: Spacing.three },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

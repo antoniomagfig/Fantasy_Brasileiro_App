@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { PlayerDetailDto, PlayerRoundDto } from '@/api/generated';
@@ -8,6 +8,7 @@ import { ClubBadge } from '@/components/club-badge';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { formatPoints, StatusTag } from '@/features/league/components/player-badge';
 import { formatKickoff } from '@/features/league/format';
@@ -52,7 +53,7 @@ export function PlayerDetail({ playerId, leagueId }: { playerId: string; leagueI
             <Button title="Tentar de novo" onPress={() => void result.refresh()} />
           </View>
         ) : (
-          <ActivityIndicator />
+          <LoadingScreen />
         )}
       </View>
     );

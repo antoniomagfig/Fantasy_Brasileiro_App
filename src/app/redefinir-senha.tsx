@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -53,7 +54,7 @@ export default function ResetPasswordScreen() {
 
   let content;
   if (loading) {
-    content = <ActivityIndicator />;
+    content = <Loading variant="text" />;
   } else if (recovering) {
     content = (
       <>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { TransactionDto } from '@/api/generated';
@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { formatKickoff } from '@/features/league/format';
 import { useApi } from '@/features/league/use-api';
@@ -113,7 +114,7 @@ export function Transactions({ leagueId, teamId }: { leagueId: string; teamId: s
     if (first.error) {
       return <EmptyState title="Movimentações" description={first.error.message} />;
     }
-    return <ActivityIndicator />;
+    return <Loading rows={5} avatar={false} />;
   }
 
   // A primeira página mudou (evento novo): as páginas antigas são refeitas a partir dela.

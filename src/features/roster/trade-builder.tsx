@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { TeamDto, TradeDto } from '@/api/generated';
@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { Loading } from '@/components/loading';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -103,7 +104,7 @@ export function TradeBuilder({
       <ThemedText type="smallBold">
         {title} ({selected.length}/{MAX_TRADE_SIDE})
       </ThemedText>
-      {loading && players.length === 0 ? <ActivityIndicator /> : null}
+      {loading && players.length === 0 ? <Loading rows={3} avatar={false} /> : null}
       {players.map((p) => {
         const on = selected.includes(p.playerId);
         const full = !on && selected.length >= MAX_TRADE_SIDE;
