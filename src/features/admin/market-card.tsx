@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { formatKickoff } from '@/features/league/format';
 import { useApi } from '@/features/league/use-api';
+import { refreshMarket } from '@/features/market/market-store';
 import { windowClosedText } from '@/features/roster/errors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -55,7 +56,8 @@ export function AdminMarketCard({ onChanged }: { onChanged?(): void }) {
     setError(null);
     try {
       await api.freeAgencySetMarket({ mode: next });
-      await market.refresh();
+      // O selo do cabeçalho atualiza na hora, sem esperar o próximo GET.
+      await Promise.all([market.refresh(), refreshMarket()]);
       onChanged?.();
     } catch (err) {
       setError(toApiError(err).message);
