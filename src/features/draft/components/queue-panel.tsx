@@ -1,9 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ClubBadge } from '@/components/club-badge';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -47,7 +48,7 @@ export function QueuePanel({
           : 'Marque com a estrela os jogadores que você quer e ponha na ordem de preferência. Se o seu tempo acabar no draft, ou se você ligar a escolha automática, o primeiro desta lista que ainda estiver livre e couber na sua formação é escolhido.'}
       </ThemedText>
 
-      {queue.loading ? <ActivityIndicator /> : null}
+      {queue.loading ? <Loading rows={3} /> : null}
       {queue.error ? (
         <ThemedText type="small" style={{ color: theme.danger }}>
           {queue.error}

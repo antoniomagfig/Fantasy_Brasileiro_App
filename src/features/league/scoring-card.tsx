@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { LeagueDto, ScoringItemDto } from '@/api/generated';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -121,7 +122,7 @@ export function ScoringCard({ league }: { league: LeagueDto }) {
       {scoring.error ? (
         <ThemedText themeColor="textSecondary">{scoring.error.message}</ThemedText>
       ) : null}
-      {!scoring.data && !scoring.error ? <ActivityIndicator /> : null}
+      {!scoring.data && !scoring.error ? <Loading variant="text" /> : null}
       {scoring.data ? (
         <ThemedText type="small" themeColor="textSecondary">
           {summary}

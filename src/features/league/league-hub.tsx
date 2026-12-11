@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { TabBar } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
+import { LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { Market, type MarketTab } from '@/features/roster/market';
 import { useTheme } from '@/hooks/use-theme';
@@ -93,7 +94,7 @@ function Hub({
             <Button title="Tentar de novo" onPress={() => void league.refresh()} />
           </View>
         ) : (
-          <ActivityIndicator />
+          <LoadingScreen />
         )}
       </View>
     );

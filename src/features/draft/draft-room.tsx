@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { DraftPickDto, DraftStateDto } from '@/api/generated';
@@ -9,6 +9,7 @@ import { TabBar } from '@/components/tab-bar';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { LoadingScreen } from '@/components/loading';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -96,7 +97,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   if (room.loading && !draft) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <ActivityIndicator />
+        <LoadingScreen />
       </View>
     );
   }

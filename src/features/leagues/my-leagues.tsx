@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { MyLeagueDto } from '@/api/generated';
@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -62,7 +63,7 @@ export function MyLeagues() {
       </View>
     );
   }
-  if (!leagues) return <ActivityIndicator />;
+  if (!leagues) return <Loading rows={3} />;
   if (leagues.length === 0) {
     return (
       <View style={styles.list}>

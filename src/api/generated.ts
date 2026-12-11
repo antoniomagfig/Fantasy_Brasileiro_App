@@ -228,6 +228,8 @@ export interface MyLeagueDto {
 
 export interface MeDto {
   profile: ProfileDto;
+  /** Admin da plataforma (ADMIN_USER_IDS): abre e fecha o mercado de todas as ligas */
+  isAdmin: boolean;
   leagues: MyLeagueDto[];
 }
 
@@ -1225,9 +1227,22 @@ export type FreeAgencyWindowDtoReason =
   (typeof FreeAgencyWindowDtoReason)[keyof typeof FreeAgencyWindowDtoReason] | null;
 
 export const FreeAgencyWindowDtoReason = {
+  ADMIN_CLOSED: 'ADMIN_CLOSED',
   ROUND_IN_PROGRESS: 'ROUND_IN_PROGRESS',
   NOT_OPEN_YET: 'NOT_OPEN_YET',
   NO_OPEN_ROUND: 'NO_OPEN_ROUND',
+} as const;
+
+/**
+ * Modo global escolhido pelo admin: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar
+ */
+export type FreeAgencyWindowDtoMode =
+  (typeof FreeAgencyWindowDtoMode)[keyof typeof FreeAgencyWindowDtoMode];
+
+export const FreeAgencyWindowDtoMode = {
+  auto: 'auto',
+  open: 'open',
+  closed: 'closed',
 } as const;
 
 export interface FreeAgencyWindowDto {
@@ -1238,6 +1253,8 @@ export interface FreeAgencyWindowDto {
    * @nullable
    */
   reason: FreeAgencyWindowDtoReason;
+  /** Modo global escolhido pelo admin: auto segue o calendário, open abre sem esperar o horário fixo, closed fecha até ele mudar */
+  mode: FreeAgencyWindowDtoMode;
   /**
    * Abertura no horário fixo depois do fechamento da rodada
    * @nullable
@@ -1249,6 +1266,18 @@ export interface FreeAgencyWindowDto {
    */
   closesAt: string | null;
   serverNow: string;
+}
+
+export type MarketModeDtoMode = (typeof MarketModeDtoMode)[keyof typeof MarketModeDtoMode];
+
+export const MarketModeDtoMode = {
+  auto: 'auto',
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+export interface MarketModeDto {
+  mode: MarketModeDtoMode;
 }
 
 export type FreeAgentDtoPosition = (typeof FreeAgentDtoPosition)[keyof typeof FreeAgentDtoPosition];
@@ -1873,6 +1902,7 @@ export const NotificationKind = {
   team_joined: 'team_joined',
   team_removed: 'team_removed',
   league_deleted: 'league_deleted',
+  market_changed: 'market_changed',
 } as const;
 
 export interface NotificationDto {
@@ -2618,7 +2648,36 @@ export const internalAdvance = (
 };
 
 /**
- * Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * Se a free agency e o aceite de trocas estão liberados agora (vale para todas as ligas), por quê, e o modo global escolhido pelo admin. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas.
+ * @summary Estado do mercado
+ */
+export const freeAgencyMarketState = (
+  options?: SecondParameter<typeof request<FreeAgencyWindowDto>>,
+) => {
+  return request<FreeAgencyWindowDto>({ url: `/v1/market`, method: 'GET' }, options);
+};
+
+/**
+ * Só para os admins da plataforma (ADMIN_USER_IDS). auto (padrão) segue o calendário. open abre sem esperar o horário fixo depois do fechamento da rodada. closed fecha contratações, dispensas e aceites de troca em todas as ligas até o admin mudar (propor troca continua liberado). Em qualquer modo, o mercado fecha enquanto a rodada está em andamento, e a escalação sempre trava antes do primeiro jogo. Realtime: market_changed no canal league:{league_id} de cada liga em andamento. Quando o mercado efetivamente abre ou fecha, os donos de time recebem notificação.
+ * @summary Admin abre ou fecha o mercado de todas as ligas
+ */
+export const freeAgencySetMarket = (
+  marketModeDto: BodyType<MarketModeDto>,
+  options?: SecondParameter<typeof request<FreeAgencyWindowDto>>,
+) => {
+  return request<FreeAgencyWindowDto>(
+    {
+      url: `/v1/admin/market`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: marketModeDto,
+    },
+    options,
+  );
+};
+
+/**
+ * Jogadores da Série A da temporada sem dono na liga, paginados por offset (padrão 50, máximo 200). blockedUntil marca quem o seu time dispensou há menos de 24 h. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
  * @summary Free agents da liga e estado da janela
  */
 export const freeAgencyFreeAgents = (
@@ -2633,7 +2692,7 @@ export const freeAgencyFreeAgents = (
 };
 
 /**
- * Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * Sem waivers: quem confirmar primeiro leva. Com o elenco cheio, mande dropPlayerId para dispensar na mesma transação (se a contratação falhar, a dispensa também é desfeita). O dispensado fica 24 h sem poder voltar para este time. A escalação é ajustada: o contratado entra no banco, ou como titular se a posição dele ficou sem titular. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
  * @summary Contrata um free agent (com dispensa opcional)
  */
 export const freeAgencySign = (
@@ -2653,7 +2712,7 @@ export const freeAgencySign = (
 };
 
 /**
- * O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
+ * O jogador volta na hora para a free agency dos outros times e fica 24 h bloqueado para este. Se era titular, o reserva da mesma posição assume. Propostas de troca pendentes com ele são invalidadas. A janela abre no horário fixo depois do fechamento da rodada (10h de Brasília) e fecha na trava da próxima rodada; durante a rodada fica fechada. O admin da plataforma pode fechar o mercado de todas as ligas ou abrir sem esperar o horário fixo (PUT admin/market). Contratações por rodada são ilimitadas. Realtime: player_added e player_dropped no canal league:{league_id}.
  * @summary Dispensa um jogador sem contratar
  */
 export const freeAgencyDrop = (
@@ -2958,6 +3017,12 @@ export type InternalTickResult = NonNullable<Awaited<ReturnType<typeof internalT
 export type InternalRecomputeResult = NonNullable<Awaited<ReturnType<typeof internalRecompute>>>;
 export type InternalResetResult = NonNullable<Awaited<ReturnType<typeof internalReset>>>;
 export type InternalAdvanceResult = NonNullable<Awaited<ReturnType<typeof internalAdvance>>>;
+export type FreeAgencyMarketStateResult = NonNullable<
+  Awaited<ReturnType<typeof freeAgencyMarketState>>
+>;
+export type FreeAgencySetMarketResult = NonNullable<
+  Awaited<ReturnType<typeof freeAgencySetMarket>>
+>;
 export type FreeAgencyFreeAgentsResult = NonNullable<
   Awaited<ReturnType<typeof freeAgencyFreeAgents>>
 >;

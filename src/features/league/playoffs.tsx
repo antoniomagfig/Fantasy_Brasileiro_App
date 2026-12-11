@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { MatchupDto, MatchupSideDto, PlayoffsDto } from '@/api/generated';
 import { EmptyState } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -65,7 +66,7 @@ export function Playoffs({
 }) {
   if (!result.data) {
     if (result.error) return <EmptyState title="Mata-mata" description={result.error.message} />;
-    return <ActivityIndicator />;
+    return <Loading variant="card" />;
   }
 
   const data = result.data;

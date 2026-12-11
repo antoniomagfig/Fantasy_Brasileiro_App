@@ -8,6 +8,8 @@ export function windowClosedText(
   closesAt: string | null,
 ): string {
   switch (reason) {
+    case 'ADMIN_CLOSED':
+      return 'O mercado está fechado pela administração do jogo. Contratações, dispensas e aceites de troca voltam quando ele reabrir.';
     case 'ROUND_IN_PROGRESS':
       return 'A rodada está em andamento. A free agency reabre 10h depois que a rodada fechar.';
     case 'NOT_OPEN_YET':
