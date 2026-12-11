@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import { PressableScale } from '@/components/pressable-scale';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { selection } from '@/lib/haptics';
 
 type ChipProps = {
   label: string;
@@ -16,24 +19,31 @@ type ChipProps = {
 export function Chip({ label, selected, onPress, grow }: ChipProps) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
+      accessibilityState={{ selected, disabled: !onPress }}
+      disabled={!onPress}
+      onPress={
+        onPress
+          ? () => {
+              if (!selected) selection();
+              onPress();
+            }
+          : undefined
+      }
       hitSlop={4}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         {
           backgroundColor: selected ? theme.backgroundSelected : theme.backgroundElement,
-          borderColor: selected ? theme.primary : theme.border,
+          borderColor: selected ? theme.primary : theme.outline,
         },
         grow && styles.grow,
-        pressed && styles.pressed,
       ]}>
       <ThemedText type="smallBold" style={{ color: selected ? theme.primary : theme.text }}>
         {label}
       </ThemedText>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -44,8 +54,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.one,
     borderRadius: Radius.small,
+    borderCurve: 'continuous',
     borderWidth: 1,
   },
   grow: { flex: 1, alignItems: 'center', paddingHorizontal: Spacing.one },
-  pressed: { opacity: 0.7 },
 });

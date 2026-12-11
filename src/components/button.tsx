@@ -1,11 +1,19 @@
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { PressableScale } from './pressable-scale';
 import { ThemedText } from './themed-text';
 
-type ButtonProps = Omit<PressableProps, 'children'> & {
+type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
+  style?: StyleProp<ViewStyle>;
   title: string;
   /**
    * primary: ação principal; secondary: contorno; danger: ação que apaga ou
@@ -48,24 +56,19 @@ export function Button({
       ? styles.ghost
       : variant === 'secondary'
         ? {
-            borderColor: theme.border,
+            borderColor: disabled ? theme.border : theme.outline,
             borderWidth: 1,
             backgroundColor: disabled ? 'transparent' : theme.backgroundElement,
           }
         : { borderColor: disabled ? theme.border : tint, borderWidth: 1 };
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
-      style={(state) => [
-        styles.base,
-        size === 'small' && styles.small,
-        look,
-        state.pressed && styles.pressed,
-        typeof style === 'function' ? style(state) : style,
-      ]}
+      hitSlop={size === 'small' ? 4 : undefined}
+      style={[styles.base, size === 'small' && styles.small, look, style]}
       {...rest}>
       {loading ? (
         <ActivityIndicator color={textColor} />
@@ -74,7 +77,7 @@ export function Button({
           {title}
         </ThemedText>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -83,11 +86,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: Spacing.four,
     borderRadius: Radius.medium,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   small: { minHeight: 36, paddingHorizontal: Spacing.three },
   ghost: { paddingHorizontal: Spacing.two },
   label: { fontSize: 15, letterSpacing: 0.2 },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.99 }] },
 });

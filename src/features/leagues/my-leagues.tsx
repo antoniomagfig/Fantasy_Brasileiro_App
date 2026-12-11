@@ -59,7 +59,7 @@ export function MyLeagues() {
   if (error && !leagues) {
     return (
       <View style={styles.list}>
-        <EmptyState title="Suas ligas" description={`Não deu para carregar: ${error}`} />
+        <EmptyState title="Não deu para carregar" description={error} />
         {actions}
       </View>
     );
@@ -70,7 +70,7 @@ export function MyLeagues() {
       <View style={styles.list}>
         <EmptyState
           icon="trophy"
-          title="Suas ligas"
+          title="Nenhuma liga ainda"
           description="Você ainda não está em nenhuma liga. Crie uma e chame os amigos, ou entre com o código que o comissário te mandou."
         />
         {actions}
@@ -80,7 +80,7 @@ export function MyLeagues() {
 
   return (
     <View style={styles.list}>
-      <ThemedText type="title">Suas ligas</ThemedText>
+      {/* O título "Ligas" já está no cabeçalho da aba. */}
       {leagues.map((l) => (
         <LeagueCard key={l.id} league={l} />
       ))}

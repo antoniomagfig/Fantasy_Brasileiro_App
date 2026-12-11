@@ -25,7 +25,7 @@ export function IconButton({ icon, accessibilityLabel, disabled, onPress }: Icon
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { borderColor: theme.border, backgroundColor: theme.backgroundElement },
+        { borderColor: theme.outline, backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
@@ -50,6 +50,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: Radius.small,
+    borderCurve: 'continuous',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
