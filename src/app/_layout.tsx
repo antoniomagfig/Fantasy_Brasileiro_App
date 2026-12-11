@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 
 import { Colors, FontFamilies } from '@/constants/theme';
 import { usePendingInvite } from '@/features/leagues/pending-invite';
+import { useMarketPolling } from '@/features/market/market-store';
 import { useUnreadPolling } from '@/features/notifications/unread-store';
 import { usePushNotifications } from '@/features/notifications/use-push-notifications';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
@@ -77,6 +78,7 @@ function RootNavigator() {
   // Na sessão de recuperação de senha o usuário ainda não entrou de verdade.
   usePushNotifications(loading || recovering ? null : (session?.user.id ?? null));
   useUnreadPolling(signedIn && !loading && !recovering);
+  useMarketPolling(signedIn && !loading && !recovering);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();

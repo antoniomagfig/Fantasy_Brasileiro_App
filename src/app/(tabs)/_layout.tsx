@@ -1,10 +1,11 @@
 import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import { StyleSheet, View, type ColorValue } from 'react-native';
 
 import { NotificationBell } from '@/components/notification-bell';
 import { FontFamilies } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { MarketBadge } from '@/features/market/market-badge';
 
 function TabIcon({ name, color }: { name: SymbolViewProps['name']; color: ColorValue }) {
   return <SymbolView name={name} tintColor={color} size={24} />;
@@ -26,7 +27,13 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: FontFamilies.body['600'], fontSize: 11 },
         // Sino em todas as abas: as notificações são de todas as ligas, e o
         // menu continua com três abas (Ligas, Tabela, Perfil).
-        headerRight: () => <NotificationBell />,
+        // O selo do mercado também vale para todas as ligas.
+        headerRight: () => (
+          <View style={styles.headerRight}>
+            <MarketBadge />
+            <NotificationBell />
+          </View>
+        ),
       }}>
       <Tabs.Screen
         name="index"
@@ -65,3 +72,7 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  headerRight: { flexDirection: 'row', alignItems: 'center' },
+});

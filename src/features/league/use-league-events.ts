@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { refreshMarket } from '@/features/market/market-store';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -148,6 +149,10 @@ export function LeagueLiveProvider({
   const [tick, setTick] = useState(0);
   const [roundTick, setRoundTick] = useState(0);
   const realtime = useLeagueEvents(leagueId, (event) => {
+    // O mercado é global, mas o aviso de que ele mudou chega pelo canal da liga.
+    if (event === 'market_changed' || event === 'round_locked' || event === 'round_closed') {
+      void refreshMarket();
+    }
     setTick((n) => n + 1);
     if (event !== 'scores_updated') setRoundTick((n) => n + 1);
   });
