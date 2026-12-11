@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
 import { POSITION_LABELS, POSITIONS } from '@/features/draft/rules';
+import { PlayerPeek } from '@/features/player/player-peek';
 import { useTheme } from '@/hooks/use-theme';
 
 import { BenchJersey } from './components/bench-jersey';
@@ -41,9 +42,11 @@ const WIDE = 760;
 type Selected = { kind: 'starter' | 'bench'; player: LineupPlayerDto } | null;
 
 /**
- * Escalação do meu time: formação, 11 titulares no campo e o banco. Toque
- * num titular e num reserva da mesma posição para trocar. Edita até a trava
- * da próxima rodada (início do primeiro jogo).
+ * Escalação do meu time: formação, 11 titulares no campo e o banco. Tocar
+ * num jogador mostra o resumo dele (pontos, jogos, scouts da posição) junto
+ * dele; com a escalação aberta, tocar depois num jogador da mesma posição
+ * do outro lado (titular/reserva) troca os dois. Edita até a trava da
+ * próxima rodada (início do primeiro jogo).
  */
 export function LineupEditor({ teamId }: { teamId: string }) {
   const theme = useTheme();
@@ -69,8 +72,8 @@ export function LineupEditor({ teamId }: { teamId: string }) {
   const editable = server.editable && !lineup.lockedByClock && !lineup.outdated;
 
   function press(kind: 'starter' | 'bench', player: LineupPlayerDto) {
-    if (!editable) return;
-    if (!selected || selected.kind === kind) {
+    // Travada: o toque só abre o resumo do jogador.
+    if (!editable || !selected || selected.kind === kind) {
       setSelected(selected?.player.playerId === player.playerId ? null : { kind, player });
       return;
     }
@@ -85,7 +88,23 @@ export function LineupEditor({ teamId }: { teamId: string }) {
   }
 
   const isTarget = (kind: 'starter' | 'bench', p: LineupPlayerDto) =>
-    Boolean(selected && selected.kind !== kind && selected.player.position === p.position);
+    Boolean(
+      editable && selected && selected.kind !== kind && selected.player.position === p.position,
+    );
+
+  const peek = (kind: 'starter' | 'bench') =>
+    selected?.kind === kind ? (
+      <PlayerPeek
+        player={selected.player}
+        leagueId={server.leagueId}
+        hint={
+          editable
+            ? `Para trocar, toque num ${kind === 'starter' ? 'reserva' : 'titular'} (${POSITION_LABELS[selected.player.position]}).`
+            : undefined
+        }
+        onClose={() => setSelected(null)}
+      />
+    ) : null;
 
   const warnings = lineupWarnings(draft);
 
@@ -115,13 +134,15 @@ export function LineupEditor({ teamId }: { teamId: string }) {
           />
         ))}
       </ScrollView>
-      {editable ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {selected
+      <ThemedText type="small" themeColor="textSecondary">
+        {selected
+          ? editable
             ? `Agora toque num ${selected.kind === 'starter' ? 'reserva' : 'titular'} (${POSITION_LABELS[selected.player.position]}) para trocar com ${selected.player.name}.`
-            : 'Toque num titular e depois num reserva da mesma posição para trocar.'}
-        </ThemedText>
-      ) : null}
+            : `Resumo de ${selected.player.name} ${selected.kind === 'starter' ? 'embaixo do campo' : 'no banco'}.`
+          : editable
+            ? 'Toque num jogador para ver os números dele. Para trocar, toque num titular e depois num reserva da mesma posição.'
+            : 'Toque num jogador para ver os números dele.'}
+      </ThemedText>
       <Pitch
         formation={draft.formation}
         starters={draft.starters}
@@ -132,10 +153,11 @@ export function LineupEditor({ teamId }: { teamId: string }) {
             position={position}
             selected={Boolean(player && selected?.player.playerId === player.playerId)}
             target={Boolean(player && isTarget('starter', player))}
-            onPress={editable && player ? () => press('starter', player) : undefined}
+            onPress={player ? () => press('starter', player) : undefined}
           />
         )}
       />
+      {peek('starter')}
       {warnings.length > 0 ? (
         <View style={styles.warnings}>
           {warnings.map((w) => (
@@ -163,13 +185,15 @@ export function LineupEditor({ teamId }: { teamId: string }) {
         [...draft.bench]
           .sort((a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position))
           .map((p) => (
-            <BenchRow
-              key={p.playerId}
-              player={p}
-              selected={selected?.player.playerId === p.playerId}
-              target={isTarget('bench', p)}
-              onPress={editable ? () => press('bench', p) : undefined}
-            />
+            <View key={p.playerId} style={styles.benchItem}>
+              <BenchRow
+                player={p}
+                selected={selected?.player.playerId === p.playerId}
+                target={isTarget('bench', p)}
+                onPress={() => press('bench', p)}
+              />
+              {selected?.player.playerId === p.playerId ? peek('bench') : null}
+            </View>
           ))
       )}
     </View>
@@ -372,6 +396,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderLeftWidth: 3,
   },
+  benchItem: { gap: Spacing.two },
   dashed: { borderStyle: 'dashed' },
   pressed: { opacity: 0.7 },
 });
