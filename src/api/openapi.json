@@ -4570,6 +4570,418 @@
           "notifications"
         ]
       }
+    },
+    "/v1/admin/overview": {
+      "get": {
+        "description": "Configuração vinda do ambiente (só leitura, sem segredos), relógios, temporada e rodadas, mercado, ligas por fase e fila de push.",
+        "operationId": "AdminController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrato do servidor para o painel do admin",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/sync/catalog": {
+      "post": {
+        "description": "O mesmo que POST v1/internal/sync/catalog. Leva alguns segundos (uma chamada ao provedor por rodada). Uma sincronização por vez: 409 SYNC_RUNNING se outra estiver rodando.",
+        "operationId": "AdminController_syncCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogSyncResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SYNC_RUNNING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sincroniza temporada, clubes, jogadores e calendário",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/sync/rounds/{number}": {
+      "post": {
+        "description": "O mesmo que POST v1/internal/ingest/rounds/:number. Recalcula os pontos das ligas se a rodada já travou. 409 SYNC_RUNNING se outra sincronização estiver rodando.",
+        "operationId": "AdminController_syncRound",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundSyncResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O provedor de dados falhou"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importa jogos e scouts de uma rodada",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/rounds/tick": {
+      "post": {
+        "description": "Trava, fecha e consolida o que já venceu, sem esperar o relógio (ROUNDS_CLOCK_MS). Não adianta nenhum horário.",
+        "operationId": "AdminController_tick",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundsTickResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Roda agora o ciclo das rodadas",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/rounds/{number}/recompute": {
+      "post": {
+        "description": "O mesmo que POST v1/internal/rounds/:number/recompute. Rodada ainda não travada ou já consolidada não muda.",
+        "operationId": "AdminController_recompute",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundProcessResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recalcula pontos, confrontos e classificação de uma rodada",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/replay/advance": {
+      "post": {
+        "description": "Só com SEASON_REPLAY=true (403 REPLAY_DISABLED). O mesmo que POST v1/internal/replay/advance.",
+        "operationId": "AdminController_replayAdvance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayAdvanceResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replay: joga a próxima rodada",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/replay/reset": {
+      "post": {
+        "description": "Só com SEASON_REPLAY=true (403 REPLAY_DISABLED). Recusa (409 REPLAY_ROUNDS_PLAYED) se alguma liga já jogou uma delas, então não apaga pontos de ninguém.",
+        "operationId": "AdminController_replayReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReplayResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResetResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não é admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replay: reabre as rodadas a partir de `from`",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -4901,6 +5313,7 @@
               "TRADE_NOT_PENDING",
               "TRADE_INVALID",
               "CONFIRMATION_MISMATCH",
+              "SYNC_RUNNING",
               "INTERNAL"
             ],
             "example": "LEAGUE_FULL"
@@ -8468,6 +8881,331 @@
         },
         "required": [
           "unread"
+        ]
+      },
+      "AdminEnvironmentDto": {
+        "type": "object",
+        "properties": {
+          "nodeEnv": {
+            "type": "string",
+            "enum": [
+              "development",
+              "test",
+              "production"
+            ]
+          },
+          "dataProvider": {
+            "type": "string",
+            "example": "cartola"
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "Modo replay (SEASON_REPLAY) ligado"
+          },
+          "swagger": {
+            "type": "boolean",
+            "description": "Swagger em /docs (SWAGGER_ENABLED)"
+          },
+          "syncCron": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cron da sincronização automática (SYNC_CRON); null = desligada"
+          },
+          "serviceKeyConfigured": {
+            "type": "boolean",
+            "description": "Chave de serviço configurada (as rotas /v1/internal funcionam). Só diz se existe, nunca o valor."
+          },
+          "admins": {
+            "type": "number",
+            "description": "Contas em ADMIN_USER_IDS"
+          }
+        },
+        "required": [
+          "nodeEnv",
+          "dataProvider",
+          "replay",
+          "swagger",
+          "syncCron",
+          "serviceKeyConfigured",
+          "admins"
+        ]
+      },
+      "AdminClocksDto": {
+        "type": "object",
+        "properties": {
+          "draftMs": {
+            "type": "number",
+            "description": "DRAFT_CLOCK_MS; 0 = desligado"
+          },
+          "roundsMs": {
+            "type": "number",
+            "description": "ROUNDS_CLOCK_MS; 0 = desligado"
+          },
+          "pushMs": {
+            "type": "number",
+            "description": "PUSH_CLOCK_MS; 0 = desligado"
+          },
+          "lineupReminderMinutes": {
+            "type": "number",
+            "description": "PUSH_LINEUP_REMINDER_MINUTES; 0 = sem lembrete"
+          }
+        },
+        "required": [
+          "draftMs",
+          "roundsMs",
+          "pushMs",
+          "lineupReminderMinutes"
+        ]
+      },
+      "AdminRoundCountsDto": {
+        "type": "object",
+        "properties": {
+          "scheduled": {
+            "type": "number"
+          },
+          "locked": {
+            "type": "number"
+          },
+          "live": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "settled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "scheduled",
+          "locked",
+          "live",
+          "closed",
+          "settled"
+        ]
+      },
+      "AdminRoundDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "locked",
+              "live",
+              "closed",
+              "settled"
+            ]
+          },
+          "locksAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "faOpensAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "settlesAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "locksAt",
+          "closedAt",
+          "faOpensAt",
+          "settlesAt"
+        ]
+      },
+      "AdminSeasonDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "provider": {
+            "type": "string",
+            "example": "cartola"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Última vez que a sincronização mexeu na temporada"
+          },
+          "clubs": {
+            "type": "number"
+          },
+          "players": {
+            "type": "number",
+            "description": "Jogadores ativos na lista do provedor"
+          },
+          "rounds": {
+            "$ref": "#/components/schemas/AdminRoundCountsDto"
+          },
+          "current": {
+            "nullable": true,
+            "description": "Rodada em andamento (travada ou ao vivo)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRoundDto"
+              }
+            ]
+          },
+          "next": {
+            "nullable": true,
+            "description": "Próxima rodada ainda não travada",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRoundDto"
+              }
+            ]
+          },
+          "lastClosed": {
+            "nullable": true,
+            "description": "Última rodada fechada ou consolidada",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRoundDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "provider",
+          "updatedAt",
+          "clubs",
+          "players",
+          "rounds",
+          "current",
+          "next",
+          "lastClosed"
+        ]
+      },
+      "AdminLeagueCountsDto": {
+        "type": "object",
+        "properties": {
+          "setup": {
+            "type": "number"
+          },
+          "drafting": {
+            "type": "number"
+          },
+          "regular": {
+            "type": "number"
+          },
+          "playoffs": {
+            "type": "number"
+          },
+          "finished": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "setup",
+          "drafting",
+          "regular",
+          "playoffs",
+          "finished"
+        ]
+      },
+      "AdminPushDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "number",
+            "description": "Push na fila, ainda não enviados"
+          },
+          "failedLastDay": {
+            "type": "number",
+            "description": "Push com erro nas últimas 24 h"
+          }
+        },
+        "required": [
+          "pending",
+          "failedLastDay"
+        ]
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "serverNow": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/AdminEnvironmentDto"
+          },
+          "clocks": {
+            "$ref": "#/components/schemas/AdminClocksDto"
+          },
+          "season": {
+            "nullable": true,
+            "description": "null se a temporada ainda não foi sincronizada",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminSeasonDto"
+              }
+            ]
+          },
+          "market": {
+            "nullable": true,
+            "description": "Estado do mercado; null sem temporada",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreeAgencyWindowDto"
+              }
+            ]
+          },
+          "leagues": {
+            "$ref": "#/components/schemas/AdminLeagueCountsDto"
+          },
+          "push": {
+            "$ref": "#/components/schemas/AdminPushDto"
+          }
+        },
+        "required": [
+          "serverNow",
+          "environment",
+          "clocks",
+          "season",
+          "market",
+          "leagues",
+          "push"
+        ]
+      },
+      "AdminReplayResetDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 38,
+            "example": 1
+          }
+        },
+        "required": [
+          "from"
         ]
       }
     }

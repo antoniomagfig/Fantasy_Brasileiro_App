@@ -117,6 +117,7 @@ function RootNavigator() {
           name="notificacoes"
           options={{ headerShown: true, headerBackTitle: 'Voltar' }}
         />
+        <Stack.Screen name="admin" options={{ headerShown: true, headerBackTitle: 'Perfil' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn && !recovering}>
         <Stack.Screen name="(auth)" />

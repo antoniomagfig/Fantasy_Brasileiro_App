@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { FreeAgencyWindowDto, MarketModeDtoMode } from '@/api/generated';
+import { Loading } from '@/components/loading';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -36,12 +37,12 @@ function status(w: FreeAgencyWindowDto): string {
 }
 
 /**
- * Admin > Mercado: controle global (todas as ligas) da free agency e do
- * aceite de trocas. Só aparece para as contas de ADMIN_USER_IDS no backend.
+ * Mercado na tela Admin: controle global (todas as ligas) da free agency e
+ * do aceite de trocas. Só para as contas de ADMIN_USER_IDS no backend.
  * A escalação trava sozinha antes do primeiro jogo da rodada, em qualquer
  * modo.
  */
-export function AdminMarketCard() {
+export function AdminMarketCard({ onChanged }: { onChanged?(): void }) {
   const theme = useTheme();
   const market = useApi(() => api.freeAgencyMarketState(), 'admin-market');
   const [saving, setSaving] = useState<MarketModeDtoMode | null>(null);
@@ -55,6 +56,7 @@ export function AdminMarketCard() {
     try {
       await api.freeAgencySetMarket({ mode: next });
       await market.refresh();
+      onChanged?.();
     } catch (err) {
       setError(toApiError(err).message);
     } finally {
@@ -64,9 +66,6 @@ export function AdminMarketCard() {
 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="small" themeColor="textSecondary">
-        ADMIN
-      </ThemedText>
       <ThemedText type="subtitle">Mercado</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         Vale para todas as ligas: contratações, dispensas e aceites de troca. A escalação trava
@@ -77,7 +76,7 @@ export function AdminMarketCard() {
         {HELP[mode]}
       </ThemedText>
       {saving ? (
-        <ActivityIndicator style={styles.start} />
+        <Loading variant="text" />
       ) : market.data ? (
         <ThemedText
           type="small"
@@ -94,6 +93,5 @@ export function AdminMarketCard() {
 
 const styles = StyleSheet.create({
   card: { padding: Spacing.three, borderRadius: Radius.large, gap: Spacing.two },
-  start: { alignSelf: 'flex-start' },
   status: { fontWeight: '600' },
 });

@@ -6,20 +6,20 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { api, toApiError } from '@/api/client';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
 import { ChevronIcons } from '@/components/icon-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Loading } from '@/components/loading';
 import { Radius, Spacing } from '@/constants/theme';
-import { AdminMarketCard } from '@/features/admin/market-card';
 import { useApi } from '@/features/league/use-api';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/providers/auth-provider';
 
 const MIN_PASSWORD = 6;
 
-/** Perfil: nome, nome do time padrão, senha, times, admin e sair. */
+/** Perfil: nome, nome do time padrão, senha, times, atalho do admin e sair. */
 export function Account() {
   const theme = useTheme();
   const { session, devMode, signOut } = useAuth();
@@ -93,7 +93,26 @@ export function Account() {
         ))}
       </ThemedView>
 
-      {me.data.isAdmin ? <AdminMarketCard /> : null}
+      {me.data.isAdmin ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/admin')}
+          style={({ pressed }) => [
+            styles.card,
+            styles.adminRow,
+            { backgroundColor: theme.backgroundElement, borderLeftColor: theme.primary },
+            pressed && styles.pressed,
+          ]}>
+          <Icon name="settings" size={22} color={theme.primary} />
+          <View style={styles.flex}>
+            <ThemedText type="subtitle">Administração do jogo</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Mercado, rodadas, sincronização e estado do servidor.
+            </ThemedText>
+          </View>
+          <SymbolView name={ChevronIcons.right} size={18} tintColor={theme.textSecondary} />
+        </Pressable>
+      ) : null}
 
       <Button
         title="Sair da conta"
@@ -326,4 +345,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   pressed: { opacity: 0.7 },
+  adminRow: { flexDirection: 'row', alignItems: 'center', borderLeftWidth: 3 },
 });
