@@ -23,9 +23,9 @@ export type ClubColors = {
 
 /**
  * Padrão da camisa: lisa, listras verticais, faixas horizontais no corpo todo,
- * faixa(s) só no peito, meio a meio ou faixa diagonal.
+ * faixa(s) só no peito, meio a meio, faixa diagonal ou faixas nas laterais.
  */
-export type KitPattern = 'solid' | 'stripes' | 'hoops' | 'chest' | 'half' | 'sash';
+export type KitPattern = 'solid' | 'stripes' | 'hoops' | 'chest' | 'half' | 'sash' | 'sides';
 
 export type Kit = {
   /** Cor de fundo da camisa. */
@@ -38,6 +38,8 @@ export type Kit = {
   trim: string[];
   collar: string;
   cuffs: string;
+  /** Largura de cada listra/faixa (viewBox 48x44), para diferenciar camisas parecidas. */
+  width?: number;
 };
 
 const BLACK = '#111111';
@@ -49,7 +51,8 @@ const kit = (
   trim: string[],
   collar: string,
   cuffs: string = collar,
-): Kit => ({ body, pattern, trim, collar, cuffs });
+  width?: number,
+): Kit => ({ body, pattern, trim, collar, cuffs, width });
 
 const c = (
   primary: string,
@@ -70,13 +73,23 @@ function kitFromBadge(primary: string, secondary: string, pattern: ClubPattern):
   return kit(primary, pattern, [secondary], secondary);
 }
 
+// Pares parecidos ficam diferentes de propósito: COR escudo branco liso x SAN
+// escudo listrado (como o de verdade) e camisa com laterais pretas; CAM x BOT
+// (escudo listrado x preto liso, listras largas x finas); FLA x CAP x VIT
+// (faixas médias, largas com fundo preto, finas); PAL x CHA (lisa x laterais).
 export const CLUB_COLORS: Record<string, ClubColors> = {
   // Série A 2026
   CAM: c(BLACK, WHITE, WHITE, 'stripes', kit(WHITE, 'stripes', [BLACK], BLACK)), // Atlético-MG
-  CAP: c('#C8102E', BLACK, WHITE, 'hoops', kit('#C8102E', 'hoops', [BLACK], BLACK)), // Athletico-PR
+  CAP: c(
+    '#C8102E',
+    BLACK,
+    WHITE,
+    'half',
+    kit(BLACK, 'hoops', ['#C8102E'], '#C8102E', '#C8102E', 6),
+  ), // Athletico-PR
   BAH: c('#0055A4', '#E30613', WHITE, 'half', kit(WHITE, 'solid', [], '#0055A4', '#E30613')),
-  BOT: c(BLACK, WHITE, WHITE, 'stripes', kit(WHITE, 'stripes', [BLACK], BLACK)),
-  CHA: c('#00843D', WHITE, WHITE, 'solid', kit('#00843D', 'solid', [], WHITE)), // Chapecoense
+  BOT: c(BLACK, WHITE, WHITE, 'solid', kit(WHITE, 'stripes', [BLACK], BLACK, BLACK, 3)),
+  CHA: c('#00843D', WHITE, WHITE, 'hoops', kit('#00843D', 'sides', [WHITE], WHITE)), // Chapecoense
   COR: c(WHITE, BLACK, BLACK, 'solid', kit(WHITE, 'solid', [], BLACK)),
   CFC: c(
     WHITE,
@@ -106,7 +119,7 @@ export const CLUB_COLORS: Record<string, ClubColors> = {
   PAL: c('#006437', WHITE, WHITE, 'solid', kit('#006437', 'solid', [], WHITE)),
   RBB: c(WHITE, '#D6001C', '#D6001C', 'solid', kit(WHITE, 'solid', [], '#D6001C')), // Red Bull Bragantino
   REM: c('#0A1F44', WHITE, WHITE, 'solid', kit('#0A1F44', 'solid', [], WHITE)), // Remo
-  SAN: c(WHITE, BLACK, BLACK, 'solid', kit(WHITE, 'solid', [], BLACK)),
+  SAN: c(WHITE, BLACK, BLACK, 'stripes', kit(WHITE, 'sides', [BLACK], WHITE, BLACK)),
   SAO: c(
     WHITE,
     '#E30613',
@@ -115,7 +128,7 @@ export const CLUB_COLORS: Record<string, ClubColors> = {
     kit(WHITE, 'chest', ['#E30613', BLACK], BLACK, '#E30613'),
   ),
   VAS: c(BLACK, WHITE, WHITE, 'sash', kit(BLACK, 'sash', [WHITE], WHITE)),
-  VIT: c('#E30613', BLACK, WHITE, 'hoops', kit('#E30613', 'hoops', [BLACK], BLACK)),
+  VIT: c('#E30613', BLACK, WHITE, 'stripes', kit('#E30613', 'hoops', [BLACK], BLACK, BLACK, 3)),
   // Outros que passam pela Série A
   ACG: c('#D50000', BLACK, WHITE, 'stripes'), // Atlético-GO
   AME: c('#00843D', BLACK, WHITE), // América-MG

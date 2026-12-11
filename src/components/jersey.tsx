@@ -113,7 +113,7 @@ function KitShapes({ kit }: { kit: Kit }) {
   switch (kit.pattern) {
     case 'stripes': {
       // Listras de largura igual, com a do meio na cor do fundo.
-      const w = sequence.length > 2 ? 3 : 4;
+      const w = kit.width ?? (sequence.length > 2 ? 3 : 4);
       const bars = [];
       for (let k = -8; k <= 8; k++) {
         const color = sequence[((k % sequence.length) + sequence.length) % sequence.length];
@@ -123,7 +123,7 @@ function KitShapes({ kit }: { kit: Kit }) {
       return <>{bars}</>;
     }
     case 'hoops': {
-      const h = 4;
+      const h = kit.width ?? 4;
       const bars = [];
       for (let k = 0; k * h < 44; k++) {
         const color = sequence[k % sequence.length];
@@ -138,6 +138,14 @@ function KitShapes({ kit }: { kit: Kit }) {
           {kit.trim.map((color, i) => (
             <Rect key={i} x={0} y={13 + i * 4.4} width={48} height={3} fill={color} />
           ))}
+        </>
+      );
+    case 'sides':
+      // Faixas nas laterais do corpo, da axila até a barra.
+      return (
+        <>
+          <Rect x={10} y={14} width={3} height={30} fill={kit.trim[0]} />
+          <Rect x={35} y={14} width={3} height={30} fill={kit.trim[0]} />
         </>
       );
     case 'half':
