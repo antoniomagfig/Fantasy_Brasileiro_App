@@ -68,13 +68,11 @@ export function TeamRoundView({ round, leagueId }: { round: TeamRoundDto; league
             badge={player ? formatPoints(player.points) : undefined}
             caption={
               player
-                ? cameIn.has(player.playerId)
-                  ? 'veio do banco'
-                  : !player.played
-                    ? round.status === 'final'
-                      ? 'não jogou'
-                      : 'sem jogar ainda'
-                    : (player.clubShortName ?? '')
+                ? !player.played
+                  ? round.status === 'final'
+                    ? 'não jogou'
+                    : 'sem jogar ainda'
+                  : (player.clubShortName ?? '')
                 : undefined
             }
             faded={Boolean(player && !player.counts)}
