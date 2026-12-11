@@ -155,7 +155,7 @@ export function LineupEditor({ teamId }: { teamId: string }) {
       <ThemedText type="subtitle">Banco ({draft.bench.length})</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         Titular que não entrar em campo é trocado pelo reserva da mesma posição que fizer mais
-        pontos na rodada.
+        pontos na rodada. Reserva com 0 ou pontos negativos não entra: o titular fica com 0.
       </ThemedText>
       {draft.bench.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary">
