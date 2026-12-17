@@ -16,12 +16,19 @@ type WaitingRoomProps = {
   onlineTeamIds: ReadonlySet<string> | null;
   busy: boolean;
   onReady(ready: boolean): void;
+  /** Topar (ou desistir de) simular o draft: liga ou desliga a escolha automática. */
+  onSimulate(enabled: boolean): void;
   onStart(): void;
 };
+
+/** Ritmo do draft simulado no servidor: uma escolha a cada 1 a 2 s. */
+const SIMULATED_PICK_S = 1.5;
 
 /**
  * Antes do draft: quem já está pronto, quem está com a sala aberta e o botão
  * "Estou pronto". O comissário inicia quando quiser, mesmo sem todos prontos.
+ * Se todo mundo topar simular (escolha automática ligada), o draft roda
+ * sozinho pelos favoritos de cada um.
  */
 export function WaitingRoom({
   draft,
@@ -30,6 +37,7 @@ export function WaitingRoom({
   onlineTeamIds,
   busy,
   onReady,
+  onSimulate,
   onStart,
 }: WaitingRoomProps) {
   const theme = useTheme();
@@ -40,6 +48,12 @@ export function WaitingRoom({
   const mine = teams.find((t) => t.teamId === myTeamId);
   const allReady = teams.length > 0 && readyCount === teams.length;
   const orderDrawn = Boolean(draft.orderDrawnAt);
+  const agreed = teams.filter((t) => t.autoDraft).length;
+  const simulated = draft.simulated;
+  const simMinutes = Math.max(
+    1,
+    Math.round((teams.length * draft.rosterSize * SIMULATED_PICK_S) / 60),
+  );
 
   let status: string;
   if (draft.waitingForCommissioner) {
@@ -94,6 +108,7 @@ export function WaitingRoom({
                 {t.ownerName ?? 'sem dono'}
                 {t.isCommissioner ? ' · comissário' : ''}
                 {online === null ? '' : online ? ' · na sala' : ' · fora da sala'}
+                {t.autoDraft ? ' · topou simular' : ''}
               </ThemedText>
             </View>
             <View style={styles.readyState}>
@@ -108,6 +123,37 @@ export function WaitingRoom({
         );
       })}
 
+      <View
+        style={[styles.simulate, { borderLeftColor: simulated ? theme.primary : theme.border }]}>
+        <ThemedText type="smallBold">Simular o draft</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Se todo mundo topar, o draft roda sozinho: cada time leva os seus favoritos, na ordem, e
+          depois o melhor jogador livre. Uma escolha a cada 1 ou 2 segundos, cerca de {simMinutes}{' '}
+          min nesta liga. Quem desistir, antes ou durante, volta a escolher no tempo normal.
+        </ThemedText>
+        <ThemedText
+          type="smallBold"
+          style={{ color: simulated ? theme.primary : theme.textSecondary }}>
+          {simulated ? 'Todos toparam simular.' : `${agreed} de ${teams.length} toparam simular`}
+        </ThemedText>
+        {mine ? (
+          <View style={styles.actions}>
+            <Button
+              title={mine.autoDraft ? 'Desistir de simular' : 'Topar simular o draft'}
+              variant={mine.autoDraft ? 'ghost' : 'secondary'}
+              size="small"
+              loading={busy}
+              onPress={() => onSimulate(!mine.autoDraft)}
+            />
+          </View>
+        ) : null}
+        {mine && !mine.autoDraft ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            Antes de topar, monte seus favoritos na aba Favoritos.
+          </ThemedText>
+        ) : null}
+      </View>
+
       <View style={styles.actions}>
         {mine ? (
           <Button
@@ -119,8 +165,16 @@ export function WaitingRoom({
         ) : null}
         {isCommissioner ? (
           <Button
-            title={allReady ? 'Todos prontos: começar o draft' : 'Começar o draft agora'}
-            variant={allReady || draft.waitingForCommissioner ? 'primary' : 'secondary'}
+            title={
+              simulated
+                ? 'Simular o draft agora'
+                : allReady
+                  ? 'Todos prontos: começar o draft'
+                  : 'Começar o draft agora'
+            }
+            variant={
+              simulated || allReady || draft.waitingForCommissioner ? 'primary' : 'secondary'
+            }
             loading={busy}
             disabled={!orderDrawn}
             onPress={onStart}
@@ -130,6 +184,10 @@ export function WaitingRoom({
       {isCommissioner && !orderDrawn ? (
         <ThemedText type="small" themeColor="textSecondary">
           Sorteie a ordem primeiro, na aba Ordem.
+        </ThemedText>
+      ) : isCommissioner && simulated ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Todos toparam: ao começar, as escolhas saem sozinhas, sem pausa entre rodadas.
         </ThemedText>
       ) : isCommissioner && !allReady ? (
         <ThemedText type="small" themeColor="textSecondary">
@@ -152,6 +210,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  simulate: { gap: Spacing.one, borderLeftWidth: 3, paddingLeft: Spacing.two },
   flex: { flex: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

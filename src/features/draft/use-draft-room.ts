@@ -29,6 +29,8 @@ type EventPayload = {
   pick?: Omit<DraftPickDto, 'pickedAt'>;
   teamId?: string;
   autoDraft?: boolean;
+  /** auto_draft_changed: todos os times estão no automático (draft simulado). */
+  simulated?: boolean;
   ready?: boolean;
   readyAt?: string | null;
 };
@@ -151,9 +153,14 @@ export function useDraftRoom(leagueId: string): DraftRoom {
           next = withPick(next, { ...payload.pick, pickedAt: payload.serverNow ?? '' });
         }
         if (event === 'auto_draft_changed' && payload.teamId) {
+          const autoDraft = Boolean(payload.autoDraft);
           next.order = next.order.map((o) =>
-            o.teamId === payload.teamId ? { ...o, autoDraft: Boolean(payload.autoDraft) } : o,
+            o.teamId === payload.teamId ? { ...o, autoDraft } : o,
           );
+          next.teams = next.teams.map((t) =>
+            t.teamId === payload.teamId ? { ...t, autoDraft } : t,
+          );
+          if (typeof payload.simulated === 'boolean') next.simulated = payload.simulated;
         }
         if (event === 'draft_ready_changed' && payload.teamId) {
           next.teams = next.teams.map((t) =>

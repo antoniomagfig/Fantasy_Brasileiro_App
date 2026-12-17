@@ -81,7 +81,9 @@ export function ClockHeader({
       : announcing && fullMs !== null
         ? fullMs
         : (remaining ?? null);
-  const urgent = shownMs !== null && shownMs <= 10_000 && draft.status === 'live';
+  // No draft simulado o relógio fica sempre perto de zero: sem alarme vermelho.
+  const urgent =
+    shownMs !== null && shownMs <= 10_000 && draft.status === 'live' && !draft.simulated;
 
   return (
     <ThemedView
@@ -166,6 +168,19 @@ export function ClockHeader({
         </View>
       ) : null}
 
+      {draft.simulated && draft.status === 'live' ? (
+        <View style={[styles.simulated, { borderLeftColor: theme.primary }]}>
+          <ThemedText type="smallBold">Draft simulado</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Todos estão na escolha automática: as escolhas saem sozinhas, pelos favoritos de cada
+            um.
+            {myOrder
+              ? ' Para voltar a escolher, desligue a sua escolha automática. Na sua vez você ganha o tempo inteiro.'
+              : ''}
+          </ThemedText>
+        </View>
+      ) : null}
+
       {draft.status === 'scheduled' || draft.status === 'not_scheduled' ? (
         <ThemedText themeColor="textSecondary">
           {draft.waitingForCommissioner
@@ -241,12 +256,17 @@ export function AutoDraftHelp({ pickSeconds }: { pickSeconds?: number }) {
         que ainda estiver livre e couber na sua formação. Sem favoritos, o jogador livre que mais
         pontuou na temporada passada (lesionados e suspensos ficam por último).
       </ThemedText>
+      <ThemedText type="small">
+        <ThemedText type="smallBold">Todos ligados:</ThemedText> o draft é simulado. As escolhas
+        saem a cada 1 ou 2 segundos, sem pausa entre rodadas, até alguém desligar a sua.
+      </ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   help: { gap: Spacing.one },
+  simulated: { gap: Spacing.one, borderLeftWidth: 3, paddingLeft: Spacing.two },
   underline: { textDecorationLine: 'underline' },
   card: { padding: Spacing.three, borderRadius: Radius.large, gap: Spacing.two },
   row: {

@@ -226,6 +226,9 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
         onlineTeamIds={room.onlineTeamIds}
         busy={busy}
         onReady={(ready) => myTeamId && void run(() => api.draftSetReady(myTeamId, { ready }))}
+        onSimulate={(enabled) =>
+          myTeamId && void run(() => api.draftSetAutoDraft(myTeamId, { enabled }))
+        }
         onStart={() => void run(() => api.draftStart(leagueId))}
       />
     ),
@@ -295,9 +298,11 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   const announcedTeam = announced
     ? draft.order.find((o) => o.teamId === announced.teamId)
     : undefined;
+  // No draft simulado as escolhas saem a cada 1 ou 2 s: sem cartão, só o feed.
+  const simulatedLive = draft.simulated && draft.status === 'live';
   const announcement = (
     <PickAnnouncement
-      pick={announced}
+      pick={simulatedLive ? null : announced}
       teamName={announcedTeam?.teamName ?? null}
       isMine={Boolean(announced && announced.teamId === myTeamId)}
       teamCount={draft.order.length || 1}
