@@ -19,8 +19,12 @@ export type DraftQueue = {
   error: string | null;
   add(player: QueuePlayer): void;
   remove(playerId: string): void;
-  /** Sobe (-1) ou desce (+1) uma posição. */
-  move(playerId: string, delta: -1 | 1): void;
+  /**
+   * Sobe (-1) ou desce (+1) uma posição. Com `within`, troca de lugar com o
+   * vizinho mais próximo que passa no filtro (ex.: só goleiros), e os outros
+   * ficam onde estão.
+   */
+  move(playerId: string, delta: -1 | 1, within?: (item: QueueItemDto) => boolean): void;
   toggle(player: QueuePlayer): void;
 };
 
@@ -114,11 +118,13 @@ export function useDraftQueue(teamId: string | null, version: number): DraftQueu
   );
 
   const move = useCallback(
-    (playerId: string, delta: -1 | 1) => {
+    (playerId: string, delta: -1 | 1, within?: (item: QueueItemDto) => boolean) => {
       const current = [...itemsRef.current];
       const from = current.findIndex((i) => i.playerId === playerId);
-      const to = from + delta;
-      if (from < 0 || to < 0 || to >= current.length) return;
+      if (from < 0) return;
+      let to = from + delta;
+      while (to >= 0 && to < current.length && within && !within(current[to])) to += delta;
+      if (to < 0 || to >= current.length) return;
       [current[from], current[to]] = [current[to], current[from]];
       save(current);
     },
