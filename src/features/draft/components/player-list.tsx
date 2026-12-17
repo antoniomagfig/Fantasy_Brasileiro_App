@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { api, toApiError } from '@/api/client';
 import type { PlayerDto } from '@/api/generated';
@@ -17,6 +17,14 @@ import { POSITION_LABELS, POSITIONS, isPosition, type Position } from '../rules'
 
 /** Jogadores por página; a lista pede a próxima ao chegar perto do fim. */
 const PAGE = 100;
+
+/**
+ * No navegador o "Carregar mais" fica fixo embaixo da lista, sempre à vista. Dentro
+ * da lista (rodapé) ele só aparece quando a virtualização desenha o fim, e a
+ * rolagem infinita depende de eventos de rolagem que variam entre navegadores,
+ * mouse e trackpad: no computador a lista parava nos primeiros 100 sem saída.
+ */
+const FOOTER_OUTSIDE = Platform.OS === 'web';
 
 type Sort = 'prevSeasonPoints' | 'name';
 const SORT_LABELS: Record<Sort, string> = {
@@ -159,6 +167,14 @@ export function PlayerList({
   else if (selected && !selectedAllowed)
     hint = 'Essa posição deixaria seu elenco sem formação possível.';
 
+  const loadMoreControl = hasMore ? (
+    loadingMore ? (
+      <LoadingMore />
+    ) : (
+      <Button title="Carregar mais" variant="secondary" onPress={loadMore} />
+    )
+  ) : undefined;
+
   return (
     <View style={styles.container}>
       <TextInput
@@ -204,15 +220,7 @@ export function PlayerList({
             {loading ? 'Carregando…' : `${total} ${total === 1 ? 'disponível' : 'disponíveis'}`}
           </ThemedText>
         }
-        ListFooterComponent={
-          hasMore ? (
-            loadingMore ? (
-              <LoadingMore />
-            ) : (
-              <Button title="Carregar mais" variant="secondary" onPress={loadMore} />
-            )
-          ) : undefined
-        }
+        ListFooterComponent={FOOTER_OUTSIDE ? undefined : loadMoreControl}
         ListEmptyComponent={
           loading ? (
             <Loading rows={6} />
@@ -284,6 +292,19 @@ export function PlayerList({
         }}
       />
 
+      {FOOTER_OUTSIDE && hasMore ? (
+        <View style={styles.moreBar}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+            Mostrando {players.length} de {total}
+          </ThemedText>
+          {loadingMore ? (
+            <LoadingMore />
+          ) : (
+            <Button title="Carregar mais" variant="secondary" size="small" onPress={loadMore} />
+          )}
+        </View>
+      ) : null}
+
       {selected ? (
         <ThemedView type="backgroundElement" style={styles.confirm}>
           <ThemedText type="smallBold">
@@ -323,7 +344,7 @@ export function PlayerList({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, gap: Spacing.two },
+  container: { flex: 1, minHeight: 0, gap: Spacing.two },
   search: {
     minHeight: 44,
     paddingHorizontal: Spacing.three,
@@ -332,7 +353,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  list: { flex: 1 },
+  // minHeight 0: a lista encolhe e rola por dentro em vez de crescer além da tela.
+  list: { flex: 1, minHeight: 0 },
+  moreBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   count: { paddingVertical: Spacing.one },
   empty: { padding: Spacing.four, textAlign: 'center' },
   row: {

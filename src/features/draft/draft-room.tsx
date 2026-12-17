@@ -341,7 +341,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1, minHeight: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   padded: { padding: Spacing.three, gap: Spacing.three },
   wideFrame: { width: '100%', maxWidth: MaxContentWidth * 2, alignSelf: 'center' },
