@@ -68,10 +68,10 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
   );
   const queue = useDraftQueue(myTeamId, picks?.length ?? 0);
   const rosterSize = draft?.rosterSize ?? 18;
+  const myCounts = useMemo(() => countPositions(myPicks.map((p) => p.position)), [myPicks]);
   const allowed = useMemo(
-    () =>
-      allowedPositions(countPositions(myPicks.map((p) => p.position)), myPicks.length, rosterSize),
-    [myPicks, rosterSize],
+    () => allowedPositions(myCounts, myPicks.length, rosterSize),
+    [myCounts, myPicks.length, rosterSize],
   );
 
   // Anuncia cada escolha nova (não as que já estavam feitas ao abrir a sala).
@@ -237,6 +237,7 @@ export function DraftRoom({ leagueId }: { leagueId: string }) {
         picking={picking}
         pickError={pickError}
         allowed={allowed}
+        teamCounts={myCounts}
         onPick={(id) => void pick(id)}
       />
     ),
