@@ -8033,6 +8033,33 @@
           "isMine"
         ]
       },
+      "PlayerScoutTotalDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "GOAL"
+          },
+          "shortCode": {
+            "type": "string",
+            "example": "G"
+          },
+          "name": {
+            "type": "string",
+            "example": "Gol"
+          },
+          "qty": {
+            "type": "number",
+            "example": 7
+          }
+        },
+        "required": [
+          "code",
+          "shortCode",
+          "name",
+          "qty"
+        ]
+      },
       "PlayerScoutDto": {
         "type": "object",
         "properties": {
@@ -8144,6 +8171,45 @@
           "scouts"
         ]
       },
+      "PlayerUpcomingDto": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "number",
+            "example": 12
+          },
+          "matchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "home": {
+            "type": "boolean",
+            "description": "O clube do jogador é o mandante"
+          },
+          "opponentShortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "PAL"
+          },
+          "opponentBadgeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "kickoffAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "round",
+          "matchId",
+          "home",
+          "opponentShortName",
+          "opponentBadgeUrl",
+          "kickoffAt"
+        ]
+      },
       "PlayerDetailDto": {
         "type": "object",
         "properties": {
@@ -8180,11 +8246,25 @@
             "nullable": true,
             "example": 8.73
           },
+          "scoutTotals": {
+            "description": "Soma de cada scout nas rodadas já disputadas (sem jogo adiado), na ordem da tabela de scouts. Scout zerado não aparece.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerScoutTotalDto"
+            }
+          },
           "rounds": {
-            "description": "Jogos do clube na temporada (e os que o jogador fez por outro clube), da rodada mais recente para a mais antiga",
+            "description": "Jogos do clube nas rodadas já disputadas ou em andamento (e os que o jogador fez por outro clube), da rodada mais recente para a mais antiga. Rodadas que ainda não começaram (status scheduled, inclusive as futuras no modo replay) ficam de fora.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlayerRoundDto"
+            }
+          },
+          "upcoming": {
+            "description": "Até 3 próximos jogos do clube (rodadas que ainda não começaram), sem placar nem scouts",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerUpcomingDto"
             }
           }
         },
@@ -8195,7 +8275,9 @@
           "totalPoints",
           "roundsPlayed",
           "average",
-          "rounds"
+          "scoutTotals",
+          "rounds",
+          "upcoming"
         ]
       },
       "ScoutTypeDto": {
